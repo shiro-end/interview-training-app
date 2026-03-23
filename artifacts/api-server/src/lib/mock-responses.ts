@@ -178,7 +178,6 @@ export function generateMockFeedback(ctx: FeedbackContext) {
   });
 
   return {
-    sessionId: "",
     overallScore,
     summary: `${ctx.candidateName}さんへの面接において、全体的に${overallScore >= 4 ? "良好な" : overallScore >= 3 ? "標準的な" : "改善の余地がある"}面接進行でした。${questionCount}つの質問を通じて候補者の${ctx.level === "senior" ? "シニアレベルとしての" : ctx.level === "middle" ? "ミドルレベルとしての" : "ジュニアレベルとしての"}能力を評価しました。`,
     strengths,

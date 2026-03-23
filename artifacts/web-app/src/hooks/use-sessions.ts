@@ -152,7 +152,7 @@ export function useSessionFeedback(sessionId: string) {
       .then((data) => {
         dispatch({
           type: "SET_FEEDBACK",
-          payload: { sessionId, feedback: data as FeedbackData },
+          payload: { sessionId, feedback: data },
         });
       })
       .catch((err) => {

@@ -98,8 +98,9 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
   const [selectedPreset, setSelectedPreset] = useState<PresetKey | "">("");
 
   const form = useForm<FormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(formSchema as any),
+    // @ts-expect-error -- hookform-resolvers@3.10 resolves to zod@4 types at compile time
+    // while this schema uses zod@3 (v3 API). Runtime behavior is identical.
+    resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       jobTitle: "",

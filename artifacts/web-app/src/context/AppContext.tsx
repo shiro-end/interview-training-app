@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, type ReactNode } from "react";
 import { setActiveLLMSettings, type LLMSettings } from "@/lib/llm-settings";
+import type { FeedbackResult } from "@workspace/api-client-react";
 
 export type CandidateLevel = "junior" | "middle" | "senior";
 export type PersonalityType = "honest" | "nervous" | "overconfident" | "quiet";
@@ -25,27 +26,7 @@ export type ChatMessage = {
   createdAt: string;
 };
 
-export type QuestionRating = "excellent" | "good" | "needs_improvement";
-export type QuestionIssueType = "star_gap" | "leading_question" | "halo_effect";
-
-export type QuestionAnalysis = {
-  question: string;
-  assessment: string;
-  rating: QuestionRating;
-  highlight: boolean;
-  issueType: QuestionIssueType | null;
-  candidateResponse: string | null;
-  suggestedQuestion: string | null;
-  insight: string | null;
-};
-
-export type FeedbackData = {
-  overallScore: number;
-  summary: string;
-  strengths: string[];
-  improvements: string[];
-  questionAnalysis: QuestionAnalysis[];
-};
+export type { FeedbackResult as FeedbackData };
 
 export type Session = {
   id: string;
@@ -53,7 +34,7 @@ export type Session = {
   candidate: Candidate;
   status: "active" | "completed";
   messages: ChatMessage[];
-  feedback: FeedbackData | null;
+  feedback: FeedbackResult | null;
   createdAt: string;
   completedAt: string | null;
 };
@@ -72,7 +53,7 @@ type Action =
   | { type: "DELETE_SESSION"; payload: string }
   | { type: "ADD_MESSAGES"; payload: { sessionId: string; messages: ChatMessage[] } }
   | { type: "END_SESSION"; payload: string }
-  | { type: "SET_FEEDBACK"; payload: { sessionId: string; feedback: FeedbackData } }
+  | { type: "SET_FEEDBACK"; payload: { sessionId: string; feedback: FeedbackResult } }
   | { type: "SET_LLM_SETTINGS"; payload: LLMSettings | null };
 
 const initialState: AppState = {

@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowLeft, CheckCircle2, TrendingUp, AlertTriangle, MessageSquareQuote,
   ChevronRight, Award, Loader2, MessagesSquare, User, Bot,
-  ChevronDown, ChevronUp, Lightbulb, BookOpen, Sparkles
+  ChevronDown, ChevronUp, Lightbulb, BookOpen
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
 
 const issueTypeLabel: Record<string, { label: string; color: string }> = {
-  star_gap: { label: "STAR法の空白", color: "bg-purple-50 text-purple-700 border-purple-200" },
+  star_gap: { label: "STAR不足", color: "bg-purple-50 text-purple-700 border-purple-200" },
   leading_question: { label: "誘導質問", color: "bg-red-50 text-red-700 border-red-200" },
   halo_effect: { label: "ハロー効果", color: "bg-yellow-50 text-yellow-700 border-yellow-200" },
 };
@@ -260,10 +260,9 @@ export default function Feedback() {
                         </p>
                         {isHighlighted && (
                           <div className="flex items-center gap-2 mt-2">
-                            <span className="flex items-center gap-1 text-[11px] font-semibold text-amber-600">
-                              <Sparkles className="w-3 h-3" />
-                              学びのポイント
-                            </span>
+                            <Badge className="bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-100 text-[11px] px-2 py-0.5 font-semibold">
+                              ⭐ 学びのポイント
+                            </Badge>
                             {issueInfo && (
                               <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", issueInfo.color)}>
                                 {issueInfo.label}

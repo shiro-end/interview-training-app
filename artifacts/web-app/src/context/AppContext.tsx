@@ -71,6 +71,11 @@ function reducer(state: AppState, action: Action): AppState {
         candidates: state.candidates.map((c) =>
           c.id === action.payload.id ? action.payload : c,
         ),
+        sessions: state.sessions.map((s) =>
+          s.candidateId === action.payload.id
+            ? { ...s, candidate: action.payload }
+            : s,
+        ),
       };
     case "DELETE_CANDIDATE":
       return {

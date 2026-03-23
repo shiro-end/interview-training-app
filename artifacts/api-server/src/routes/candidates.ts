@@ -24,10 +24,11 @@ router.post("/candidates", async (req, res) => {
     return;
   }
 
-  const { name, yearsOfExperience, skills, selfIntroduction, level, personalityType } = parsed.data;
+  const { name, jobTitle, yearsOfExperience, skills, selfIntroduction, level, personalityType } = parsed.data;
   const [candidate] = await db.insert(candidatesTable).values({
     id: randomUUID(),
     name,
+    jobTitle,
     yearsOfExperience,
     skills,
     selfIntroduction,
@@ -74,8 +75,9 @@ router.put("/candidates/:id", async (req, res) => {
   }
 
   const updateData: Partial<typeof candidatesTable.$inferInsert> = { updatedAt: new Date() };
-  const { name, yearsOfExperience, skills, selfIntroduction, level, personalityType } = body.data;
+  const { name, jobTitle, yearsOfExperience, skills, selfIntroduction, level, personalityType } = body.data;
   if (name !== undefined) updateData.name = name;
+  if (jobTitle !== undefined) updateData.jobTitle = jobTitle;
   if (yearsOfExperience !== undefined) updateData.yearsOfExperience = yearsOfExperience;
   if (skills !== undefined) updateData.skills = skills;
   if (selfIntroduction !== undefined) updateData.selfIntroduction = selfIntroduction;

@@ -128,7 +128,10 @@ export default function Candidates() {
                         {candidate.name.charAt(0)}
                       </div>
                       <div>
-                        <CardTitle className="text-xl mb-1">{candidate.name}</CardTitle>
+                        <CardTitle className="text-xl mb-0.5">{candidate.name}</CardTitle>
+                        {candidate.jobTitle && (
+                          <p className="text-xs text-primary font-medium mb-1">{candidate.jobTitle}</p>
+                        )}
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className="font-medium text-xs">
                             {LevelMap[candidate.level]}

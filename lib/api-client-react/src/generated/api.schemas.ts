@@ -58,6 +58,7 @@ export const QuestionRating = {
 export interface Candidate {
   id: string;
   name: string;
+  jobTitle: string;
   yearsOfExperience: number;
   skills: string[];
   selfIntroduction: string;
@@ -69,6 +70,7 @@ export interface Candidate {
 
 export interface CreateCandidateRequest {
   name: string;
+  jobTitle: string;
   yearsOfExperience: number;
   skills: string[];
   selfIntroduction: string;
@@ -78,6 +80,7 @@ export interface CreateCandidateRequest {
 
 export interface UpdateCandidateRequest {
   name?: string;
+  jobTitle?: string;
   yearsOfExperience?: number;
   skills?: string[];
   selfIntroduction?: string;

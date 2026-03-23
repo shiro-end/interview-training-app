@@ -10,6 +10,7 @@ import type { PersonalityType } from "./personalityType";
 
 export interface CreateCandidateRequest {
   name: string;
+  jobTitle: string;
   yearsOfExperience: number;
   skills: string[];
   selfIntroduction: string;

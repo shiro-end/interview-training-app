@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 export const candidatesTable = pgTable("candidates", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  jobTitle: text("job_title").notNull().default(""),
   yearsOfExperience: integer("years_of_experience").notNull().default(0),
   skills: text("skills").array().notNull().default([]),
   selfIntroduction: text("self_introduction").notNull().default(""),

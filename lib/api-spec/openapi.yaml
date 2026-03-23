@@ -343,6 +343,8 @@ components:
           type: string
         name:
           type: string
+        jobTitle:
+          type: string
         yearsOfExperience:
           type: number
         skills:
@@ -364,6 +366,7 @@ components:
       required:
         - id
         - name
+        - jobTitle
         - yearsOfExperience
         - skills
         - selfIntroduction
@@ -376,6 +379,8 @@ components:
       type: object
       properties:
         name:
+          type: string
+        jobTitle:
           type: string
         yearsOfExperience:
           type: number
@@ -391,6 +396,7 @@ components:
           $ref: "#/components/schemas/PersonalityType"
       required:
         - name
+        - jobTitle
         - yearsOfExperience
         - skills
         - selfIntroduction
@@ -401,6 +407,8 @@ components:
       type: object
       properties:
         name:
+          type: string
+        jobTitle:
           type: string
         yearsOfExperience:
           type: number

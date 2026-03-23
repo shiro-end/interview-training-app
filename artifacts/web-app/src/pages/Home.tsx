@@ -113,7 +113,10 @@ export default function Home() {
                         </Badge>
                       </div>
                       <CardTitle className="mt-4 text-xl">{candidate.name}</CardTitle>
-                      <CardDescription className="flex items-center gap-2">
+                      {candidate.jobTitle && (
+                        <p className="text-xs text-primary font-medium mt-0.5">{candidate.jobTitle}</p>
+                      )}
+                      <CardDescription className="flex items-center gap-2 mt-1">
                         経験 {candidate.yearsOfExperience}年 • <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{PersonalityMap[candidate.personalityType]}</span>
                       </CardDescription>
                     </CardHeader>

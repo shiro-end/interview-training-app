@@ -21,6 +21,7 @@ export const HealthCheckResponse = zod.object({
 export const ListCandidatesResponseItem = zod.object({
   id: zod.string(),
   name: zod.string(),
+  jobTitle: zod.string(),
   yearsOfExperience: zod.number(),
   skills: zod.array(zod.string()),
   selfIntroduction: zod.string(),
@@ -36,6 +37,7 @@ export const ListCandidatesResponse = zod.array(ListCandidatesResponseItem);
  */
 export const CreateCandidateBody = zod.object({
   name: zod.string(),
+  jobTitle: zod.string(),
   yearsOfExperience: zod.number(),
   skills: zod.array(zod.string()),
   selfIntroduction: zod.string(),
@@ -53,6 +55,7 @@ export const GetCandidateParams = zod.object({
 export const GetCandidateResponse = zod.object({
   id: zod.string(),
   name: zod.string(),
+  jobTitle: zod.string(),
   yearsOfExperience: zod.number(),
   skills: zod.array(zod.string()),
   selfIntroduction: zod.string(),
@@ -71,6 +74,7 @@ export const UpdateCandidateParams = zod.object({
 
 export const UpdateCandidateBody = zod.object({
   name: zod.string().optional(),
+  jobTitle: zod.string().optional(),
   yearsOfExperience: zod.number().optional(),
   skills: zod.array(zod.string()).optional(),
   selfIntroduction: zod.string().optional(),
@@ -83,6 +87,7 @@ export const UpdateCandidateBody = zod.object({
 export const UpdateCandidateResponse = zod.object({
   id: zod.string(),
   name: zod.string(),
+  jobTitle: zod.string(),
   yearsOfExperience: zod.number(),
   skills: zod.array(zod.string()),
   selfIntroduction: zod.string(),
@@ -108,6 +113,7 @@ export const ListSessionsResponseItem = zod.object({
   candidate: zod.object({
     id: zod.string(),
     name: zod.string(),
+    jobTitle: zod.string(),
     yearsOfExperience: zod.number(),
     skills: zod.array(zod.string()),
     selfIntroduction: zod.string(),
@@ -142,6 +148,7 @@ export const GetSessionResponse = zod.object({
   candidate: zod.object({
     id: zod.string(),
     name: zod.string(),
+    jobTitle: zod.string(),
     yearsOfExperience: zod.number(),
     skills: zod.array(zod.string()),
     selfIntroduction: zod.string(),
@@ -184,6 +191,7 @@ export const EndSessionResponse = zod.object({
   candidate: zod.object({
     id: zod.string(),
     name: zod.string(),
+    jobTitle: zod.string(),
     yearsOfExperience: zod.number(),
     skills: zod.array(zod.string()),
     selfIntroduction: zod.string(),

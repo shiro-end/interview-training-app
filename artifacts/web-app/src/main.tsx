@@ -1,7 +1,11 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import { setCustomHeaderGetter } from "@workspace/api-client-react";
+import { setBaseUrl, setCustomHeaderGetter } from "@workspace/api-client-react";
+
+if (import.meta.env.VITE_API_URL) {
+  setBaseUrl(import.meta.env.VITE_API_URL);
+}
 
 setCustomHeaderGetter((): Record<string, string> => {
   const provider = localStorage.getItem("llm_provider");

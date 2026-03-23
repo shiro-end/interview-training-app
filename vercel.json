@@ -1,0 +1,7 @@
+{
+  "buildCommand": "pnpm install && pnpm --filter @workspace/web-app run build",
+  "outputDirectory": "artifacts/web-app/dist/public",
+  "rewrites": [
+    { "source": "/((?!api/.*).*)", "destination": "/index.html" }
+  ]
+}

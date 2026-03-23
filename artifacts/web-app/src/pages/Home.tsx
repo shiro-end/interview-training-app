@@ -37,7 +37,7 @@ export default function Home() {
     }
   };
 
-  const recentSessions = sessions?.slice(0, 3) || [];
+  const recentSessions = sessions || [];
 
   return (
     <AppLayout>

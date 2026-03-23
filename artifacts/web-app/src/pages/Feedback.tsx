@@ -1,11 +1,13 @@
 import { useParams, Link } from "wouter";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useSession, useSessionFeedback } from "@/hooks/use-sessions";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle2, TrendingUp, AlertTriangle, MessageSquareQuote, ChevronRight, Award, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, TrendingUp, AlertTriangle, MessageSquareQuote, ChevronRight, Award, Loader2, MessagesSquare, User, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { ja } from "date-fns/locale";
 
 export default function Feedback() {
   const { id } = useParams<{ id: string }>();
@@ -183,6 +185,61 @@ export default function Feedback() {
                 </Card>
               ))}
             </div>
+          </div>
+
+          {/* Full Conversation Log */}
+          <div>
+            <h3 className="text-xl font-bold font-display mb-6 pl-2 border-l-4 border-border flex items-center gap-3">
+              <MessagesSquare className="w-5 h-5 text-muted-foreground" />
+              会話ログ全文
+            </h3>
+            <Card className="border-border/50 shadow-sm overflow-hidden">
+              <div className="divide-y divide-border/40">
+                {session.messages.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground text-sm">
+                    メッセージがありません
+                  </div>
+                ) : (
+                  session.messages.map((msg) => {
+                    const isInterviewer = msg.role === "interviewer";
+                    return (
+                      <div key={msg.id} className={cn(
+                        "flex gap-4 px-6 py-5",
+                        isInterviewer ? "bg-primary/3" : "bg-background"
+                      )}>
+                        <div className={cn(
+                          "shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
+                          isInterviewer
+                            ? "bg-primary/10 text-primary"
+                            : "bg-muted text-muted-foreground"
+                        )}>
+                          {isInterviewer
+                            ? <User className="w-4 h-4" />
+                            : <Bot className="w-4 h-4" />
+                          }
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={cn(
+                              "text-xs font-semibold",
+                              isInterviewer ? "text-primary" : "text-muted-foreground"
+                            )}>
+                              {isInterviewer ? "面接官" : session.candidate.name}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground/60">
+                              {format(new Date(msg.createdAt), "HH:mm", { locale: ja })}
+                            </span>
+                          </div>
+                          <p className="text-sm leading-relaxed text-foreground/85 whitespace-pre-wrap">
+                            {msg.content}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </Card>
           </div>
 
         </div>

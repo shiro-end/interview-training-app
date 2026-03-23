@@ -123,12 +123,13 @@ export function useSendMessageHook() {
 export function useSessionFeedback(sessionId: string) {
   const { state, dispatch } = useAppContext();
   const session = state.sessions.find((s) => s.id === sessionId);
+  const isCompleted = session?.status === "completed";
   const hasCachedFeedback = !!session?.feedback;
-  const [isLoading, setIsLoading] = useState(!hasCachedFeedback && !!session);
+  const [isLoading, setIsLoading] = useState(!hasCachedFeedback && isCompleted);
   const fetchAttemptedRef = useRef(hasCachedFeedback);
 
   useEffect(() => {
-    if (!session || fetchAttemptedRef.current) return;
+    if (!session || !isCompleted || fetchAttemptedRef.current) return;
     fetchAttemptedRef.current = true;
     setIsLoading(true);
 
@@ -159,7 +160,7 @@ export function useSessionFeedback(sessionId: string) {
       .finally(() => {
         setIsLoading(false);
       });
-  }, [sessionId]);
+  }, [sessionId, session, dispatch, isCompleted]);
 
   return { data: session?.feedback ?? null, isLoading };
 }

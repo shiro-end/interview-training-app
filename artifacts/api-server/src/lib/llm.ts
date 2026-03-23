@@ -198,7 +198,7 @@ function sanitizeQuestionAnalysis(raw: unknown[]): QuestionAnalysisItem[] {
         ? (q.rating as "excellent" | "good" | "needs_improvement")
         : "good",
       highlight,
-      issueType: (["star_gap", "leading_question", "halo_effect"] as const).includes(q.issueType as "star_gap" | "leading_question" | "halo_effect")
+      issueType: highlight && (["star_gap", "leading_question", "halo_effect"] as const).includes(q.issueType as "star_gap" | "leading_question" | "halo_effect")
         ? (q.issueType as "star_gap" | "leading_question" | "halo_effect")
         : null,
       candidateResponse: highlight && typeof q.candidateResponse === "string" ? q.candidateResponse : null,

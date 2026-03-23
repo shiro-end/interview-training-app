@@ -10,8 +10,9 @@ export type PersonalityType =
   (typeof PersonalityType)[keyof typeof PersonalityType];
 
 export const PersonalityType = {
-  honest: "honest",
+  confident: "confident",
   nervous: "nervous",
-  overconfident: "overconfident",
-  quiet: "quiet",
+  defensive: "defensive",
+  talkative: "talkative",
+  reserved: "reserved",
 } as const;

@@ -11,6 +11,6 @@ export type CandidateLevel =
 
 export const CandidateLevel = {
   junior: "junior",
-  middle: "middle",
+  mid: "mid",
   senior: "senior",
 } as const;

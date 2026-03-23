@@ -7,6 +7,21 @@
  */
 import * as zod from "zod";
 
+const candidateProfileSchema = zod.object({
+  name: zod.string(),
+  jobTitle: zod.string(),
+  experienceLevel: zod.enum(["junior", "mid", "senior"]),
+  personalityType: zod.enum(["confident", "nervous", "defensive", "talkative", "reserved"]),
+  skills: zod.array(zod.string()).optional(),
+  experience: zod.string().optional(),
+  background: zod.string().optional(),
+});
+
+const chatMessageSchema = zod.object({
+  role: zod.enum(["interviewer", "candidate"]),
+  content: zod.string(),
+});
+
 /**
  * Returns server health status
  * @summary Health check
@@ -19,21 +34,8 @@ export const HealthCheckResponse = zod.object({
  * @summary Send an interviewer message and get a candidate AI response
  */
 export const SendChatMessageBody = zod.object({
-  candidate: zod.object({
-    name: zod.string(),
-    jobTitle: zod.string(),
-    yearsOfExperience: zod.number(),
-    skills: zod.array(zod.string()),
-    selfIntroduction: zod.string(),
-    level: zod.enum(["junior", "middle", "senior"]),
-    personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-  }),
-  messages: zod.array(
-    zod.object({
-      role: zod.enum(["interviewer", "candidate"]),
-      content: zod.string(),
-    }),
-  ),
+  candidate: candidateProfileSchema,
+  messages: zod.array(chatMessageSchema),
   newMessage: zod.string(),
 });
 
@@ -45,21 +47,8 @@ export const SendChatMessageResponse = zod.object({
  * @summary Generate feedback for a completed interview session
  */
 export const GenerateFeedbackBody = zod.object({
-  candidate: zod.object({
-    name: zod.string(),
-    jobTitle: zod.string(),
-    yearsOfExperience: zod.number(),
-    skills: zod.array(zod.string()),
-    selfIntroduction: zod.string(),
-    level: zod.enum(["junior", "middle", "senior"]),
-    personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-  }),
-  messages: zod.array(
-    zod.object({
-      role: zod.enum(["interviewer", "candidate"]),
-      content: zod.string(),
-    }),
-  ),
+  candidate: candidateProfileSchema,
+  messages: zod.array(chatMessageSchema),
 });
 
 export const GenerateFeedbackResponse = zod.object({

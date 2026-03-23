@@ -11,9 +11,9 @@ import type { PersonalityType } from "./personalityType";
 export interface CandidateProfile {
   name: string;
   jobTitle: string;
-  yearsOfExperience: number;
-  skills: string[];
-  selfIntroduction: string;
-  level: CandidateLevel;
+  experienceLevel: CandidateLevel;
   personalityType: PersonalityType;
+  skills?: string[];
+  experience?: string;
+  background?: string;
 }

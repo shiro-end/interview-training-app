@@ -1,9 +1,10 @@
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Users, LayoutDashboard, Settings2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ApiSettingsDialog } from "@/components/ApiSettingsDialog";
+import { useAppContext } from "@/context/AppContext";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -12,19 +13,8 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [hasLLMKey, setHasLLMKey] = useState(false);
-
-  useEffect(() => {
-    const check = () => setHasLLMKey(!!localStorage.getItem("llm_key"));
-    check();
-    window.addEventListener("storage", check);
-    return () => window.removeEventListener("storage", check);
-  }, []);
-
-  const handleSettingsClose = (open: boolean) => {
-    setSettingsOpen(open);
-    if (!open) setHasLLMKey(!!localStorage.getItem("llm_key"));
-  };
+  const { state } = useAppContext();
+  const hasLLMKey = !!state.llmSettings;
 
   const navItems = [
     { label: "ダッシュボード", href: "/", icon: LayoutDashboard },
@@ -100,7 +90,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {children}
       </main>
 
-      <ApiSettingsDialog open={settingsOpen} onOpenChange={handleSettingsClose} />
+      <ApiSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </div>
   );
 }

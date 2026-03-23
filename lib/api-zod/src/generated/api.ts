@@ -16,102 +16,10 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * @summary List all candidates
+ * @summary Send an interviewer message and get a candidate AI response
  */
-export const ListCandidatesResponseItem = zod.object({
-  id: zod.string(),
-  name: zod.string(),
-  jobTitle: zod.string(),
-  yearsOfExperience: zod.number(),
-  skills: zod.array(zod.string()),
-  selfIntroduction: zod.string(),
-  level: zod.enum(["junior", "middle", "senior"]),
-  personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
-});
-export const ListCandidatesResponse = zod.array(ListCandidatesResponseItem);
-
-/**
- * @summary Create a new candidate
- */
-export const CreateCandidateBody = zod.object({
-  name: zod.string(),
-  jobTitle: zod.string(),
-  yearsOfExperience: zod.number(),
-  skills: zod.array(zod.string()),
-  selfIntroduction: zod.string(),
-  level: zod.enum(["junior", "middle", "senior"]),
-  personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-});
-
-/**
- * @summary Get a candidate by ID
- */
-export const GetCandidateParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-export const GetCandidateResponse = zod.object({
-  id: zod.string(),
-  name: zod.string(),
-  jobTitle: zod.string(),
-  yearsOfExperience: zod.number(),
-  skills: zod.array(zod.string()),
-  selfIntroduction: zod.string(),
-  level: zod.enum(["junior", "middle", "senior"]),
-  personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
-});
-
-/**
- * @summary Update a candidate
- */
-export const UpdateCandidateParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-export const UpdateCandidateBody = zod.object({
-  name: zod.string().optional(),
-  jobTitle: zod.string().optional(),
-  yearsOfExperience: zod.number().optional(),
-  skills: zod.array(zod.string()).optional(),
-  selfIntroduction: zod.string().optional(),
-  level: zod.enum(["junior", "middle", "senior"]).optional(),
-  personalityType: zod
-    .enum(["honest", "nervous", "overconfident", "quiet"])
-    .optional(),
-});
-
-export const UpdateCandidateResponse = zod.object({
-  id: zod.string(),
-  name: zod.string(),
-  jobTitle: zod.string(),
-  yearsOfExperience: zod.number(),
-  skills: zod.array(zod.string()),
-  selfIntroduction: zod.string(),
-  level: zod.enum(["junior", "middle", "senior"]),
-  personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-  createdAt: zod.date(),
-  updatedAt: zod.date(),
-});
-
-/**
- * @summary Delete a candidate
- */
-export const DeleteCandidateParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-/**
- * @summary List all sessions
- */
-export const ListSessionsResponseItem = zod.object({
-  id: zod.string(),
-  candidateId: zod.string(),
+export const SendChatMessageBody = zod.object({
   candidate: zod.object({
-    id: zod.string(),
     name: zod.string(),
     jobTitle: zod.string(),
     yearsOfExperience: zod.number(),
@@ -119,129 +27,42 @@ export const ListSessionsResponseItem = zod.object({
     selfIntroduction: zod.string(),
     level: zod.enum(["junior", "middle", "senior"]),
     personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-    createdAt: zod.date(),
-    updatedAt: zod.date(),
   }),
-  status: zod.enum(["active", "completed"]),
-  createdAt: zod.date(),
-  completedAt: zod.date().nullish(),
-});
-export const ListSessionsResponse = zod.array(ListSessionsResponseItem);
-
-/**
- * @summary Start a new interview session
- */
-export const CreateSessionBody = zod.object({
-  candidateId: zod.string(),
-});
-
-/**
- * @summary Get a session with its messages
- */
-export const GetSessionParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-export const GetSessionResponse = zod.object({
-  id: zod.string(),
-  candidateId: zod.string(),
-  candidate: zod.object({
-    id: zod.string(),
-    name: zod.string(),
-    jobTitle: zod.string(),
-    yearsOfExperience: zod.number(),
-    skills: zod.array(zod.string()),
-    selfIntroduction: zod.string(),
-    level: zod.enum(["junior", "middle", "senior"]),
-    personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-    createdAt: zod.date(),
-    updatedAt: zod.date(),
-  }),
-  status: zod.enum(["active", "completed"]),
   messages: zod.array(
     zod.object({
-      id: zod.string(),
-      sessionId: zod.string(),
       role: zod.enum(["interviewer", "candidate"]),
       content: zod.string(),
-      createdAt: zod.date(),
     }),
   ),
-  createdAt: zod.date(),
-  completedAt: zod.date().nullish(),
+  newMessage: zod.string(),
 });
 
-/**
- * @summary Delete a session
- */
-export const DeleteSessionParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-/**
- * @summary End an interview session
- */
-export const EndSessionParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-export const EndSessionResponse = zod.object({
-  id: zod.string(),
-  candidateId: zod.string(),
-  candidate: zod.object({
-    id: zod.string(),
-    name: zod.string(),
-    jobTitle: zod.string(),
-    yearsOfExperience: zod.number(),
-    skills: zod.array(zod.string()),
-    selfIntroduction: zod.string(),
-    level: zod.enum(["junior", "middle", "senior"]),
-    personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
-    createdAt: zod.date(),
-    updatedAt: zod.date(),
-  }),
-  status: zod.enum(["active", "completed"]),
-  createdAt: zod.date(),
-  completedAt: zod.date().nullish(),
-});
-
-/**
- * @summary Send an interviewer message and get a candidate response
- */
-export const SendMessageParams = zod.object({
-  id: zod.coerce.string(),
-});
-
-export const SendMessageBody = zod.object({
+export const SendChatMessageResponse = zod.object({
   content: zod.string(),
 });
 
-export const SendMessageResponse = zod.object({
-  interviewerMessage: zod.object({
-    id: zod.string(),
-    sessionId: zod.string(),
-    role: zod.enum(["interviewer", "candidate"]),
-    content: zod.string(),
-    createdAt: zod.date(),
-  }),
-  candidateMessage: zod.object({
-    id: zod.string(),
-    sessionId: zod.string(),
-    role: zod.enum(["interviewer", "candidate"]),
-    content: zod.string(),
-    createdAt: zod.date(),
-  }),
-});
-
 /**
- * @summary Get feedback for a completed session
+ * @summary Generate feedback for a completed interview session
  */
-export const GetSessionFeedbackParams = zod.object({
-  id: zod.coerce.string(),
+export const GenerateFeedbackBody = zod.object({
+  candidate: zod.object({
+    name: zod.string(),
+    jobTitle: zod.string(),
+    yearsOfExperience: zod.number(),
+    skills: zod.array(zod.string()),
+    selfIntroduction: zod.string(),
+    level: zod.enum(["junior", "middle", "senior"]),
+    personalityType: zod.enum(["honest", "nervous", "overconfident", "quiet"]),
+  }),
+  messages: zod.array(
+    zod.object({
+      role: zod.enum(["interviewer", "candidate"]),
+      content: zod.string(),
+    }),
+  ),
 });
 
-export const GetSessionFeedbackResponse = zod.object({
-  sessionId: zod.string(),
+export const GenerateFeedbackResponse = zod.object({
   overallScore: zod.number(),
   summary: zod.string(),
   strengths: zod.array(zod.string()),

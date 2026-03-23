@@ -17,17 +17,11 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  Candidate,
-  CreateCandidateRequest,
-  CreateSessionRequest,
-  ErrorResponse,
-  Feedback,
+  ChatRequest,
+  ChatResponse,
+  FeedbackRequest,
+  FeedbackResult,
   HealthStatus,
-  MessageExchange,
-  SendMessageRequest,
-  Session,
-  SessionWithMessages,
-  UpdateCandidateRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -116,117 +110,42 @@ export function useHealthCheck<
 }
 
 /**
- * @summary List all candidates
+ * @summary Send an interviewer message and get a candidate AI response
  */
-export const getListCandidatesUrl = () => {
-  return `/api/candidates`;
+export const getSendChatMessageUrl = () => {
+  return `/api/chat`;
 };
 
-export const listCandidates = async (
+export const sendChatMessage = async (
+  chatRequest: ChatRequest,
   options?: RequestInit,
-): Promise<Candidate[]> => {
-  return customFetch<Candidate[]>(getListCandidatesUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListCandidatesQueryKey = () => {
-  return [`/api/candidates`] as const;
-};
-
-export const getListCandidatesQueryOptions = <
-  TData = Awaited<ReturnType<typeof listCandidates>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listCandidates>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListCandidatesQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCandidates>>> = ({
-    signal,
-  }) => listCandidates({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listCandidates>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type ListCandidatesQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listCandidates>>
->;
-export type ListCandidatesQueryError = ErrorType<unknown>;
-
-/**
- * @summary List all candidates
- */
-
-export function useListCandidates<
-  TData = Awaited<ReturnType<typeof listCandidates>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listCandidates>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListCandidatesQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Create a new candidate
- */
-export const getCreateCandidateUrl = () => {
-  return `/api/candidates`;
-};
-
-export const createCandidate = async (
-  createCandidateRequest: CreateCandidateRequest,
-  options?: RequestInit,
-): Promise<Candidate> => {
-  return customFetch<Candidate>(getCreateCandidateUrl(), {
+): Promise<ChatResponse> => {
+  return customFetch<ChatResponse>(getSendChatMessageUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createCandidateRequest),
+    body: JSON.stringify(chatRequest),
   });
 };
 
-export const getCreateCandidateMutationOptions = <
+export const getSendChatMessageMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createCandidate>>,
+    Awaited<ReturnType<typeof sendChatMessage>>,
     TError,
-    { data: BodyType<CreateCandidateRequest> },
+    { data: BodyType<ChatRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createCandidate>>,
+  Awaited<ReturnType<typeof sendChatMessage>>,
   TError,
-  { data: BodyType<CreateCandidateRequest> },
+  { data: BodyType<ChatRequest> },
   TContext
 > => {
-  const mutationKey = ["createCandidate"];
+  const mutationKey = ["sendChatMessage"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -236,416 +155,83 @@ export const getCreateCandidateMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createCandidate>>,
-    { data: BodyType<CreateCandidateRequest> }
+    Awaited<ReturnType<typeof sendChatMessage>>,
+    { data: BodyType<ChatRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
-    return createCandidate(data, requestOptions);
+    return sendChatMessage(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateCandidateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createCandidate>>
+export type SendChatMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendChatMessage>>
 >;
-export type CreateCandidateMutationBody = BodyType<CreateCandidateRequest>;
-export type CreateCandidateMutationError = ErrorType<unknown>;
+export type SendChatMessageMutationBody = BodyType<ChatRequest>;
+export type SendChatMessageMutationError = ErrorType<unknown>;
 
 /**
- * @summary Create a new candidate
+ * @summary Send an interviewer message and get a candidate AI response
  */
-export const useCreateCandidate = <
+export const useSendChatMessage = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createCandidate>>,
+    Awaited<ReturnType<typeof sendChatMessage>>,
     TError,
-    { data: BodyType<CreateCandidateRequest> },
+    { data: BodyType<ChatRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof createCandidate>>,
+  Awaited<ReturnType<typeof sendChatMessage>>,
   TError,
-  { data: BodyType<CreateCandidateRequest> },
+  { data: BodyType<ChatRequest> },
   TContext
 > => {
-  return useMutation(getCreateCandidateMutationOptions(options));
+  return useMutation(getSendChatMessageMutationOptions(options));
 };
 
 /**
- * @summary Get a candidate by ID
+ * @summary Generate feedback for a completed interview session
  */
-export const getGetCandidateUrl = (id: string) => {
-  return `/api/candidates/${id}`;
+export const getGenerateFeedbackUrl = () => {
+  return `/api/feedback`;
 };
 
-export const getCandidate = async (
-  id: string,
+export const generateFeedback = async (
+  feedbackRequest: FeedbackRequest,
   options?: RequestInit,
-): Promise<Candidate> => {
-  return customFetch<Candidate>(getGetCandidateUrl(id), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetCandidateQueryKey = (id: string) => {
-  return [`/api/candidates/${id}`] as const;
-};
-
-export const getGetCandidateQueryOptions = <
-  TData = Awaited<ReturnType<typeof getCandidate>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getCandidate>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetCandidateQueryKey(id);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCandidate>>> = ({
-    signal,
-  }) => getCandidate(id, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!id,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getCandidate>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetCandidateQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getCandidate>>
->;
-export type GetCandidateQueryError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Get a candidate by ID
- */
-
-export function useGetCandidate<
-  TData = Awaited<ReturnType<typeof getCandidate>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getCandidate>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetCandidateQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Update a candidate
- */
-export const getUpdateCandidateUrl = (id: string) => {
-  return `/api/candidates/${id}`;
-};
-
-export const updateCandidate = async (
-  id: string,
-  updateCandidateRequest: UpdateCandidateRequest,
-  options?: RequestInit,
-): Promise<Candidate> => {
-  return customFetch<Candidate>(getUpdateCandidateUrl(id), {
-    ...options,
-    method: "PUT",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(updateCandidateRequest),
-  });
-};
-
-export const getUpdateCandidateMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateCandidate>>,
-    TError,
-    { id: string; data: BodyType<UpdateCandidateRequest> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateCandidate>>,
-  TError,
-  { id: string; data: BodyType<UpdateCandidateRequest> },
-  TContext
-> => {
-  const mutationKey = ["updateCandidate"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateCandidate>>,
-    { id: string; data: BodyType<UpdateCandidateRequest> }
-  > = (props) => {
-    const { id, data } = props ?? {};
-
-    return updateCandidate(id, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateCandidateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateCandidate>>
->;
-export type UpdateCandidateMutationBody = BodyType<UpdateCandidateRequest>;
-export type UpdateCandidateMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Update a candidate
- */
-export const useUpdateCandidate = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateCandidate>>,
-    TError,
-    { id: string; data: BodyType<UpdateCandidateRequest> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof updateCandidate>>,
-  TError,
-  { id: string; data: BodyType<UpdateCandidateRequest> },
-  TContext
-> => {
-  return useMutation(getUpdateCandidateMutationOptions(options));
-};
-
-/**
- * @summary Delete a candidate
- */
-export const getDeleteCandidateUrl = (id: string) => {
-  return `/api/candidates/${id}`;
-};
-
-export const deleteCandidate = async (
-  id: string,
-  options?: RequestInit,
-): Promise<void> => {
-  return customFetch<void>(getDeleteCandidateUrl(id), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteCandidateMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteCandidate>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteCandidate>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  const mutationKey = ["deleteCandidate"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteCandidate>>,
-    { id: string }
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return deleteCandidate(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteCandidateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteCandidate>>
->;
-
-export type DeleteCandidateMutationError = ErrorType<unknown>;
-
-/**
- * @summary Delete a candidate
- */
-export const useDeleteCandidate = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteCandidate>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof deleteCandidate>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  return useMutation(getDeleteCandidateMutationOptions(options));
-};
-
-/**
- * @summary List all sessions
- */
-export const getListSessionsUrl = () => {
-  return `/api/sessions`;
-};
-
-export const listSessions = async (
-  options?: RequestInit,
-): Promise<Session[]> => {
-  return customFetch<Session[]>(getListSessionsUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListSessionsQueryKey = () => {
-  return [`/api/sessions`] as const;
-};
-
-export const getListSessionsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listSessions>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListSessionsQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSessions>>> = ({
-    signal,
-  }) => listSessions({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listSessions>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type ListSessionsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listSessions>>
->;
-export type ListSessionsQueryError = ErrorType<unknown>;
-
-/**
- * @summary List all sessions
- */
-
-export function useListSessions<
-  TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof listSessions>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListSessionsQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Start a new interview session
- */
-export const getCreateSessionUrl = () => {
-  return `/api/sessions`;
-};
-
-export const createSession = async (
-  createSessionRequest: CreateSessionRequest,
-  options?: RequestInit,
-): Promise<Session> => {
-  return customFetch<Session>(getCreateSessionUrl(), {
+): Promise<FeedbackResult> => {
+  return customFetch<FeedbackResult>(getGenerateFeedbackUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createSessionRequest),
+    body: JSON.stringify(feedbackRequest),
   });
 };
 
-export const getCreateSessionMutationOptions = <
+export const getGenerateFeedbackMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createSession>>,
+    Awaited<ReturnType<typeof generateFeedback>>,
     TError,
-    { data: BodyType<CreateSessionRequest> },
+    { data: BodyType<FeedbackRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof createSession>>,
+  Awaited<ReturnType<typeof generateFeedback>>,
   TError,
-  { data: BodyType<CreateSessionRequest> },
+  { data: BodyType<FeedbackRequest> },
   TContext
 > => {
-  const mutationKey = ["createSession"];
+  const mutationKey = ["generateFeedback"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -655,471 +241,42 @@ export const getCreateSessionMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createSession>>,
-    { data: BodyType<CreateSessionRequest> }
+    Awaited<ReturnType<typeof generateFeedback>>,
+    { data: BodyType<FeedbackRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
-    return createSession(data, requestOptions);
+    return generateFeedback(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CreateSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createSession>>
+export type GenerateFeedbackMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateFeedback>>
 >;
-export type CreateSessionMutationBody = BodyType<CreateSessionRequest>;
-export type CreateSessionMutationError = ErrorType<unknown>;
+export type GenerateFeedbackMutationBody = BodyType<FeedbackRequest>;
+export type GenerateFeedbackMutationError = ErrorType<unknown>;
 
 /**
- * @summary Start a new interview session
+ * @summary Generate feedback for a completed interview session
  */
-export const useCreateSession = <
+export const useGenerateFeedback = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createSession>>,
+    Awaited<ReturnType<typeof generateFeedback>>,
     TError,
-    { data: BodyType<CreateSessionRequest> },
+    { data: BodyType<FeedbackRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof createSession>>,
+  Awaited<ReturnType<typeof generateFeedback>>,
   TError,
-  { data: BodyType<CreateSessionRequest> },
+  { data: BodyType<FeedbackRequest> },
   TContext
 > => {
-  return useMutation(getCreateSessionMutationOptions(options));
+  return useMutation(getGenerateFeedbackMutationOptions(options));
 };
-
-/**
- * @summary Get a session with its messages
- */
-export const getGetSessionUrl = (id: string) => {
-  return `/api/sessions/${id}`;
-};
-
-export const getSession = async (
-  id: string,
-  options?: RequestInit,
-): Promise<SessionWithMessages> => {
-  return customFetch<SessionWithMessages>(getGetSessionUrl(id), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetSessionQueryKey = (id: string) => {
-  return [`/api/sessions/${id}`] as const;
-};
-
-export const getGetSessionQueryOptions = <
-  TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getSession>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetSessionQueryKey(id);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSession>>> = ({
-    signal,
-  }) => getSession(id, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!id,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getSession>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetSessionQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getSession>>
->;
-export type GetSessionQueryError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Get a session with its messages
- */
-
-export function useGetSession<
-  TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getSession>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetSessionQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Delete a session
- */
-export const getDeleteSessionUrl = (id: string) => {
-  return `/api/sessions/${id}`;
-};
-
-export const deleteSession = async (
-  id: string,
-  options?: RequestInit,
-): Promise<void> => {
-  return customFetch<void>(getDeleteSessionUrl(id), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteSessionMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteSession>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteSession>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  const mutationKey = ["deleteSession"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteSession>>,
-    { id: string }
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return deleteSession(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteSession>>
->;
-
-export type DeleteSessionMutationError = ErrorType<unknown>;
-
-/**
- * @summary Delete a session
- */
-export const useDeleteSession = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteSession>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof deleteSession>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  return useMutation(getDeleteSessionMutationOptions(options));
-};
-
-/**
- * @summary End an interview session
- */
-export const getEndSessionUrl = (id: string) => {
-  return `/api/sessions/${id}/end`;
-};
-
-export const endSession = async (
-  id: string,
-  options?: RequestInit,
-): Promise<Session> => {
-  return customFetch<Session>(getEndSessionUrl(id), {
-    ...options,
-    method: "POST",
-  });
-};
-
-export const getEndSessionMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof endSession>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof endSession>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  const mutationKey = ["endSession"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof endSession>>,
-    { id: string }
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return endSession(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type EndSessionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof endSession>>
->;
-
-export type EndSessionMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary End an interview session
- */
-export const useEndSession = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof endSession>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof endSession>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  return useMutation(getEndSessionMutationOptions(options));
-};
-
-/**
- * @summary Send an interviewer message and get a candidate response
- */
-export const getSendMessageUrl = (id: string) => {
-  return `/api/sessions/${id}/messages`;
-};
-
-export const sendMessage = async (
-  id: string,
-  sendMessageRequest: SendMessageRequest,
-  options?: RequestInit,
-): Promise<MessageExchange> => {
-  return customFetch<MessageExchange>(getSendMessageUrl(id), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(sendMessageRequest),
-  });
-};
-
-export const getSendMessageMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof sendMessage>>,
-    TError,
-    { id: string; data: BodyType<SendMessageRequest> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof sendMessage>>,
-  TError,
-  { id: string; data: BodyType<SendMessageRequest> },
-  TContext
-> => {
-  const mutationKey = ["sendMessage"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof sendMessage>>,
-    { id: string; data: BodyType<SendMessageRequest> }
-  > = (props) => {
-    const { id, data } = props ?? {};
-
-    return sendMessage(id, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type SendMessageMutationResult = NonNullable<
-  Awaited<ReturnType<typeof sendMessage>>
->;
-export type SendMessageMutationBody = BodyType<SendMessageRequest>;
-export type SendMessageMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Send an interviewer message and get a candidate response
- */
-export const useSendMessage = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof sendMessage>>,
-    TError,
-    { id: string; data: BodyType<SendMessageRequest> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof sendMessage>>,
-  TError,
-  { id: string; data: BodyType<SendMessageRequest> },
-  TContext
-> => {
-  return useMutation(getSendMessageMutationOptions(options));
-};
-
-/**
- * @summary Get feedback for a completed session
- */
-export const getGetSessionFeedbackUrl = (id: string) => {
-  return `/api/sessions/${id}/feedback`;
-};
-
-export const getSessionFeedback = async (
-  id: string,
-  options?: RequestInit,
-): Promise<Feedback> => {
-  return customFetch<Feedback>(getGetSessionFeedbackUrl(id), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetSessionFeedbackQueryKey = (id: string) => {
-  return [`/api/sessions/${id}/feedback`] as const;
-};
-
-export const getGetSessionFeedbackQueryOptions = <
-  TData = Awaited<ReturnType<typeof getSessionFeedback>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getSessionFeedback>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetSessionFeedbackQueryKey(id);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getSessionFeedback>>
-  > = ({ signal }) => getSessionFeedback(id, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!id,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getSessionFeedback>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetSessionFeedbackQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getSessionFeedback>>
->;
-export type GetSessionFeedbackQueryError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Get feedback for a completed session
- */
-
-export function useGetSessionFeedback<
-  TData = Awaited<ReturnType<typeof getSessionFeedback>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: string,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getSessionFeedback>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetSessionFeedbackQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}

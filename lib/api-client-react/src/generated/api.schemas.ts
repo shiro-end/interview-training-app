@@ -32,13 +32,6 @@ export const PersonalityType = {
   quiet: "quiet",
 } as const;
 
-export type SessionStatus = (typeof SessionStatus)[keyof typeof SessionStatus];
-
-export const SessionStatus = {
-  active: "active",
-  completed: "completed",
-} as const;
-
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole];
 
 export const MessageRole = {
@@ -55,79 +48,6 @@ export const QuestionRating = {
   needs_improvement: "needs_improvement",
 } as const;
 
-export interface Candidate {
-  id: string;
-  name: string;
-  jobTitle: string;
-  yearsOfExperience: number;
-  skills: string[];
-  selfIntroduction: string;
-  level: CandidateLevel;
-  personalityType: PersonalityType;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateCandidateRequest {
-  name: string;
-  jobTitle: string;
-  yearsOfExperience: number;
-  skills: string[];
-  selfIntroduction: string;
-  level: CandidateLevel;
-  personalityType: PersonalityType;
-}
-
-export interface UpdateCandidateRequest {
-  name?: string;
-  jobTitle?: string;
-  yearsOfExperience?: number;
-  skills?: string[];
-  selfIntroduction?: string;
-  level?: CandidateLevel;
-  personalityType?: PersonalityType;
-}
-
-export interface Session {
-  id: string;
-  candidateId: string;
-  candidate: Candidate;
-  status: SessionStatus;
-  createdAt: string;
-  completedAt?: string | null;
-}
-
-export interface Message {
-  id: string;
-  sessionId: string;
-  role: MessageRole;
-  content: string;
-  createdAt: string;
-}
-
-export interface SessionWithMessages {
-  id: string;
-  candidateId: string;
-  candidate: Candidate;
-  status: SessionStatus;
-  messages: Message[];
-  createdAt: string;
-  completedAt?: string | null;
-}
-
-export interface CreateSessionRequest {
-  candidateId: string;
-}
-
-export interface SendMessageRequest {
-  content: string;
-}
-
-export interface MessageExchange {
-  interviewerMessage: Message;
-  candidateMessage: Message;
-}
-
 export type QuestionIssueType =
   (typeof QuestionIssueType)[keyof typeof QuestionIssueType];
 
@@ -136,6 +56,36 @@ export const QuestionIssueType = {
   leading_question: "leading_question",
   halo_effect: "halo_effect",
 } as const;
+
+export interface CandidateProfile {
+  name: string;
+  jobTitle: string;
+  yearsOfExperience: number;
+  skills: string[];
+  selfIntroduction: string;
+  level: CandidateLevel;
+  personalityType: PersonalityType;
+}
+
+export interface ChatMessage {
+  role: MessageRole;
+  content: string;
+}
+
+export interface ChatRequest {
+  candidate: CandidateProfile;
+  messages: ChatMessage[];
+  newMessage: string;
+}
+
+export interface ChatResponse {
+  content: string;
+}
+
+export interface FeedbackRequest {
+  candidate: CandidateProfile;
+  messages: ChatMessage[];
+}
 
 export interface QuestionAnalysis {
   question: string;
@@ -148,8 +98,7 @@ export interface QuestionAnalysis {
   insight: string | null;
 }
 
-export interface Feedback {
-  sessionId: string;
+export interface FeedbackResult {
   overallScore: number;
   summary: string;
   strengths: string[];

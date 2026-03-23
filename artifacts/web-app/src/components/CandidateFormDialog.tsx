@@ -27,7 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CandidateLevel, PersonalityType, Candidate } from "@workspace/api-client-react";
+import { CandidateLevel, PersonalityType } from "@workspace/api-client-react";
+import type { Candidate } from "@/context/AppContext";
 import { useCreateCandidateHook, useUpdateCandidateHook } from "@/hooks/use-candidates";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Sparkles } from "lucide-react";
@@ -97,7 +98,8 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
   const [selectedPreset, setSelectedPreset] = useState<PresetKey | "">("");
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(formSchema as any),
     defaultValues: {
       name: "",
       jobTitle: "",

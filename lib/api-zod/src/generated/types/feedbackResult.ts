@@ -7,8 +7,7 @@
  */
 import type { QuestionAnalysis } from "./questionAnalysis";
 
-export interface Feedback {
-  sessionId: string;
+export interface FeedbackResult {
   overallScore: number;
   summary: string;
   strengths: string[];

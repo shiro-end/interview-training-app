@@ -1,52 +1,70 @@
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  useListCandidates,
-  useCreateCandidate,
-  useUpdateCandidate,
-  useDeleteCandidate,
-  useGetCandidate,
-  getListCandidatesQueryKey,
-  getGetCandidateQueryKey,
-} from "@workspace/api-client-react";
+import { useCallback } from "react";
+import { useAppContext, type Candidate } from "@/context/AppContext";
+
+type CandidatePayload = Omit<Candidate, "id" | "createdAt" | "updatedAt">;
 
 export function useCandidates() {
-  return useListCandidates();
+  const { state } = useAppContext();
+  return { data: state.candidates, isLoading: false };
 }
 
 export function useCandidate(id: string) {
-  return useGetCandidate(id);
+  const { state } = useAppContext();
+  const candidate = state.candidates.find((c) => c.id === id);
+  return { data: candidate, isLoading: false };
 }
 
 export function useCreateCandidateHook() {
-  const queryClient = useQueryClient();
-  return useCreateCandidate({
-    mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListCandidatesQueryKey() });
-      },
+  const { dispatch } = useAppContext();
+
+  const mutateAsync = useCallback(
+    async ({ data }: { data: CandidatePayload }) => {
+      const now = new Date().toISOString();
+      const candidate: Candidate = {
+        ...data,
+        id: crypto.randomUUID(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      dispatch({ type: "ADD_CANDIDATE", payload: candidate });
+      return candidate;
     },
-  });
+    [dispatch],
+  );
+
+  return { mutateAsync, isPending: false };
 }
 
 export function useUpdateCandidateHook() {
-  const queryClient = useQueryClient();
-  return useUpdateCandidate({
-    mutation: {
-      onSuccess: (data, variables) => {
-        queryClient.invalidateQueries({ queryKey: getListCandidatesQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetCandidateQueryKey(variables.id) });
-      },
+  const { dispatch, state } = useAppContext();
+
+  const mutateAsync = useCallback(
+    async ({ id, data }: { id: string; data: CandidatePayload }) => {
+      const existing = state.candidates.find((c) => c.id === id);
+      if (!existing) throw new Error("候補者が見つかりません");
+      const updated: Candidate = {
+        ...existing,
+        ...data,
+        updatedAt: new Date().toISOString(),
+      };
+      dispatch({ type: "UPDATE_CANDIDATE", payload: updated });
+      return updated;
     },
-  });
+    [dispatch, state.candidates],
+  );
+
+  return { mutateAsync, isPending: false };
 }
 
 export function useDeleteCandidateHook() {
-  const queryClient = useQueryClient();
-  return useDeleteCandidate({
-    mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListCandidatesQueryKey() });
-      },
+  const { dispatch } = useAppContext();
+
+  const mutateAsync = useCallback(
+    async ({ id }: { id: string }) => {
+      dispatch({ type: "DELETE_CANDIDATE", payload: id });
     },
-  });
+    [dispatch],
+  );
+
+  return { mutateAsync, isPending: false };
 }

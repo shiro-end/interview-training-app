@@ -8,7 +8,7 @@
 import type { CandidateLevel } from "./candidateLevel";
 import type { PersonalityType } from "./personalityType";
 
-export interface CreateCandidateRequest {
+export interface CandidateProfile {
   name: string;
   jobTitle: string;
   yearsOfExperience: number;

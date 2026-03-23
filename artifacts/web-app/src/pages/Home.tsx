@@ -30,7 +30,7 @@ export default function Home() {
 
   const handleStartSession = async (candidateId: string) => {
     try {
-      const session = await createSession.mutateAsync({ data: { candidateId } });
+      const session = await createSession.mutateAsync({ data: { candidateId: candidateId } });
       setLocation(`/sessions/${session.id}`);
     } catch (e) {
       console.error(e);

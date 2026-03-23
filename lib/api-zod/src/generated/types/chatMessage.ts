@@ -7,10 +7,7 @@
  */
 import type { MessageRole } from "./messageRole";
 
-export interface Message {
-  id: string;
-  sessionId: string;
+export interface ChatMessage {
   role: MessageRole;
   content: string;
-  createdAt: Date;
 }

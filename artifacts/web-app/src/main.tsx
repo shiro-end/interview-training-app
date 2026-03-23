@@ -2,20 +2,19 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { setBaseUrl, setCustomHeaderGetter } from "@workspace/api-client-react";
+import { getActiveLLMSettings } from "@/lib/llm-settings";
 
 if (import.meta.env.VITE_API_URL) {
   setBaseUrl(import.meta.env.VITE_API_URL);
 }
 
 setCustomHeaderGetter((): Record<string, string> => {
-  const provider = localStorage.getItem("llm_provider");
-  const apiKey = localStorage.getItem("llm_key");
-  const model = localStorage.getItem("llm_model");
-  if (provider && apiKey && model) {
+  const settings = getActiveLLMSettings();
+  if (settings) {
     return {
-      "x-llm-provider": provider,
-      "x-llm-key": apiKey,
-      "x-llm-model": model,
+      "x-llm-provider": settings.provider,
+      "x-llm-key": settings.key,
+      "x-llm-model": settings.model,
     };
   }
   return {};

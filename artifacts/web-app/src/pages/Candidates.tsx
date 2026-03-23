@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import type { Candidate } from "@workspace/api-client-react";
+import type { Candidate } from "@/context/AppContext";
 
 const LevelMap: Record<string, string> = {
   junior: "ジュニア",

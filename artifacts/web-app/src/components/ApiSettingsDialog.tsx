@@ -17,10 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AlertTriangle, Eye, EyeOff, Trash2 } from "lucide-react";
-
-const STORAGE_KEY_PROVIDER = "llm_provider";
-const STORAGE_KEY_KEY = "llm_key";
-const STORAGE_KEY_MODEL = "llm_model";
+import { useAppContext } from "@/context/AppContext";
 
 type Provider = "openai" | "gemini" | "claude";
 
@@ -51,6 +48,7 @@ interface ApiSettingsDialogProps {
 }
 
 export function ApiSettingsDialog({ open, onOpenChange }: ApiSettingsDialogProps) {
+  const { state, dispatch } = useAppContext();
   const [provider, setProvider] = useState<Provider>("openai");
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState(MODELS.openai[0].value);
@@ -58,15 +56,15 @@ export function ApiSettingsDialog({ open, onOpenChange }: ApiSettingsDialogProps
 
   useEffect(() => {
     if (open) {
-      const savedProvider = (localStorage.getItem(STORAGE_KEY_PROVIDER) ?? "openai") as Provider;
-      const savedKey = localStorage.getItem(STORAGE_KEY_KEY) ?? "";
-      const savedModel = localStorage.getItem(STORAGE_KEY_MODEL) ?? MODELS[savedProvider][0].value;
+      const savedProvider = (state.llmSettings?.provider ?? "openai") as Provider;
+      const savedKey = state.llmSettings?.key ?? "";
+      const savedModel = state.llmSettings?.model ?? MODELS[savedProvider][0].value;
       setProvider(savedProvider);
       setApiKey(savedKey);
       setModel(savedModel);
       setShowKey(false);
     }
-  }, [open]);
+  }, [open, state.llmSettings]);
 
   const handleProviderChange = (value: Provider) => {
     setProvider(value);
@@ -75,22 +73,21 @@ export function ApiSettingsDialog({ open, onOpenChange }: ApiSettingsDialogProps
 
   const handleSave = () => {
     if (!apiKey.trim()) return;
-    localStorage.setItem(STORAGE_KEY_PROVIDER, provider);
-    localStorage.setItem(STORAGE_KEY_KEY, apiKey.trim());
-    localStorage.setItem(STORAGE_KEY_MODEL, model);
+    dispatch({
+      type: "SET_LLM_SETTINGS",
+      payload: { provider, key: apiKey.trim(), model },
+    });
     onOpenChange(false);
   };
 
   const handleDelete = () => {
-    localStorage.removeItem(STORAGE_KEY_PROVIDER);
-    localStorage.removeItem(STORAGE_KEY_KEY);
-    localStorage.removeItem(STORAGE_KEY_MODEL);
+    dispatch({ type: "SET_LLM_SETTINGS", payload: null });
     setApiKey("");
     setProvider("openai");
     setModel(MODELS.openai[0].value);
   };
 
-  const isSaved = !!localStorage.getItem(STORAGE_KEY_KEY);
+  const isSaved = !!state.llmSettings?.key;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -107,10 +104,10 @@ export function ApiSettingsDialog({ open, onOpenChange }: ApiSettingsDialogProps
           <div>
             <p className="font-semibold mb-0.5">ご利用の前に</p>
             <ul className="space-y-1 text-xs leading-relaxed text-amber-700">
-              <li>・APIキーはこのブラウザ内にのみ保存されます</li>
+              <li>・APIキーはこのブラウザのメモリにのみ保持されます</li>
+              <li>・ページを閉じると自動的にクリアされます</li>
               <li>・サーバーへの送信はリクエスト時のみで、保存・記録はされません</li>
               <li>・APIの利用料金はご自身のアカウントに課金されます</li>
-              <li>・利用はご自身の責任でお願いします</li>
             </ul>
           </div>
         </div>
@@ -194,8 +191,6 @@ export function ApiSettingsDialog({ open, onOpenChange }: ApiSettingsDialogProps
 }
 
 export function useLLMConfig() {
-  const provider = localStorage.getItem(STORAGE_KEY_PROVIDER);
-  const apiKey = localStorage.getItem(STORAGE_KEY_KEY);
-  const model = localStorage.getItem(STORAGE_KEY_MODEL);
-  return provider && apiKey && model ? { provider, apiKey, model } : null;
+  const { state } = useAppContext();
+  return state.llmSettings;
 }

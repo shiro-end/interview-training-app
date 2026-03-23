@@ -8,9 +8,11 @@ pnpm workspace monorepo using TypeScript. This is a Japanese-language Interviewe
 
 - **Candidate Management**: Create/edit candidate profiles with name, experience, skills, self-introduction
 - **AI Behavior Settings**: Set candidate level (Junior/Middle/Senior) and personality type (Honest/Nervous/Overconfident/Quiet)
-- **Interview Session**: Chat-based interface where the interviewer asks questions and gets mock AI responses
-- **Feedback**: Session end generates a structured evaluation report (mock-based, designed for future LLM integration)
+- **Interview Session**: Chat-based interface where the interviewer asks questions and gets AI candidate responses
+- **Feedback**: Session end generates a structured evaluation report with expandable "学びのポイント" insight cards
+- **BYOK LLM**: Optional API key input (stored in React memory only, clears on reload)
 - **All UI in Japanese**
+- **Stateless**: All data (candidates, sessions, LLM keys) lives in React memory only — no database, no localStorage, clears on reload/tab close
 
 ## Stack
 
@@ -20,8 +22,8 @@ pnpm workspace monorepo using TypeScript. This is a Japanese-language Interviewe
 - **TypeScript version**: 5.9
 - **Frontend**: React + Vite + Tailwind CSS + shadcn/ui (artifacts/web-app)
 - **API framework**: Express 5 (artifacts/api-server)
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
+- **State management**: React context + useReducer (AppContext.tsx)
+- **Validation**: Zod (`zod/v4`)
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
@@ -35,9 +37,7 @@ artifacts-monorepo/
 │   └── mockup-sandbox/     # Component preview sandbox
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
+│   └── api-client-react/   # Generated plain async functions (no React Query)
 ├── scripts/                # Utility scripts
 ├── pnpm-workspace.yaml     # pnpm workspace
 ├── tsconfig.base.json      # Shared TS options
@@ -45,21 +45,22 @@ artifacts-monorepo/
 └── package.json            # Root package with hoisted devDeps
 ```
 
-## DB Schema
+## API Routes (Stateless)
 
-- `candidates` - Candidate profiles with level and personality settings
-- `sessions` - Interview sessions linked to candidates
-- `messages` - Chat messages within sessions (interviewer and candidate roles)
+Only two routes exist on the API server (no database, no CRUD):
 
-## API Routes
+- `GET /api/healthz` - health check
+- `POST /api/chat` - send interviewer message, get AI candidate response (mock or LLM)
+- `POST /api/feedback` - generate feedback for a completed session (mock or LLM)
 
-- `GET/POST /api/candidates` - List/create candidates
-- `GET/PUT/DELETE /api/candidates/:id` - Get/update/delete candidate
-- `GET/POST /api/sessions` - List/create sessions
-- `GET/DELETE /api/sessions/:id` - Get session with messages/delete
-- `POST /api/sessions/:id/end` - End a session
-- `POST /api/sessions/:id/messages` - Send question, get mock response
-- `GET /api/sessions/:id/feedback` - Get mock feedback for completed session
+LLM API key / provider / model are forwarded as request headers (`X-LLM-Provider`, `X-LLM-Key`, `X-LLM-Model`) from the browser. The server never stores them.
+
+## Frontend State Architecture
+
+- `src/context/AppContext.tsx` — global React context with `useReducer`; holds all candidates, sessions, and message lists
+- `src/lib/llm-settings.ts` — module-level LLM settings (BYOK) stored in a plain variable; `setActiveLLMSettings()` / `getActiveLLMSettings()` functions
+- `src/hooks/use-candidates.ts` — CRUD mutations dispatching to AppContext reducer
+- `src/hooks/use-sessions.ts` — session/message mutations dispatching to AppContext reducer; `sendMessage` calls `/api/chat`, `generateFeedback` calls `/api/feedback`
 
 ## TypeScript & Composite Projects
 
@@ -82,43 +83,29 @@ React + Vite frontend with Tailwind CSS and shadcn/ui. All UI in Japanese. Deplo
 
 - Entry: `src/main.tsx`
 - Pages: Home, Candidates, Session, Feedback
+- Context: `src/context/AppContext.tsx` (global state, useReducer)
 - Hooks: `src/hooks/use-candidates.ts`, `src/hooks/use-sessions.ts`
 - Components: `src/components/CandidateFormDialog.tsx`, `src/components/layout/AppLayout.tsx`
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+Express 5 API server. Stateless — no database. Routes in `src/routes/`.
 
 - Entry: `src/index.ts` — reads `PORT`, starts Express
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/candidates.ts`, `src/routes/sessions.ts` (includes messages and feedback)
+- Routes: `src/routes/health.ts`, `src/routes/chat.ts`, `src/routes/feedback.ts`
 - Mock logic: `src/lib/mock-responses.ts` — generates level/personality-aware mock responses and feedback
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/schema/candidates.ts` — candidates table
-- `src/schema/sessions.ts` — sessions table
-- `src/schema/messages.ts` — messages table
+- LLM integration: `src/lib/llm.ts` — uses forwarded headers to call real LLM when key provided
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
+Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into `lib/api-client-react/src/generated/` — plain async fetch functions (not React Query hooks).
 
 Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec. Used by `api-server` for response validation.
-
 ### `lib/api-client-react` (`@workspace/api-client-react`)
 
-Generated React Query hooks and fetch client from the OpenAPI spec.
+Generated plain async functions from the OpenAPI spec. Exports `sendChatMessage` and `generateFeedback`.
 
 ### `scripts` (`@workspace/scripts`)
 
@@ -126,9 +113,17 @@ Utility scripts package. Each script is a `.ts` file in `src/` with a correspond
 
 ## Mock AI Design
 
-The mock AI is designed to be replaced by a real LLM in the future. The interface is in `artifacts/api-server/src/lib/mock-responses.ts`:
+The mock AI generates deterministic responses based on candidate level and personality. Located in `artifacts/api-server/src/lib/mock-responses.ts`:
 
 - `generateMockResponse(ctx)` — generates candidate responses based on level and personality
 - `generateMockFeedback(ctx)` — generates evaluation feedback based on session messages
 
-To integrate a real LLM, replace these functions with LLM API calls while keeping the same interface.
+When a real LLM API key is provided via the settings UI, the API server uses it instead of mock responses. The key travels as an HTTP request header — never stored server-side.
+
+## Deployment
+
+See `DEPLOYMENT.md` for full instructions. No database setup required.
+
+- Frontend: Vercel (static build of `artifacts/web-app`)
+- API: Render (Node.js Web Service, `render.yaml` at project root)
+- Environment vars needed: `VITE_API_URL` (Vercel), `CORS_ORIGIN` (Render)

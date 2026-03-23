@@ -6,6 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface SendMessageRequest {
+export interface ChatResponse {
   content: string;
 }

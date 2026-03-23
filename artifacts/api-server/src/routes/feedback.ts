@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod/v3";
 import { generateMockFeedback } from "../lib/mock-responses";
 import {
   callLLMForFeedback,
@@ -7,6 +8,26 @@ import {
 } from "../lib/llm";
 
 const router: IRouter = Router();
+
+const CandidateProfileSchema = z.object({
+  name: z.string().min(1),
+  jobTitle: z.string().default(""),
+  yearsOfExperience: z.number().default(0),
+  level: z.enum(["junior", "middle", "senior"]),
+  personalityType: z.enum(["honest", "nervous", "overconfident", "quiet"]),
+  skills: z.array(z.string()).default([]),
+  selfIntroduction: z.string().default(""),
+});
+
+const ChatMessageSchema = z.object({
+  role: z.enum(["interviewer", "candidate"]),
+  content: z.string(),
+});
+
+const FeedbackRequestSchema = z.object({
+  candidate: CandidateProfileSchema,
+  messages: z.array(ChatMessageSchema),
+});
 
 function extractLLMConfig(
   headers: Record<string, string | string[] | undefined>,
@@ -29,60 +50,45 @@ function extractLLMConfig(
 }
 
 router.post("/feedback", async (req, res) => {
-  const { candidate, messages } = req.body as {
-    candidate: {
-      name: string;
-      jobTitle: string;
-      yearsOfExperience: number;
-      level: string;
-      personalityType: string;
-      skills: string[];
-      selfIntroduction: string;
-    };
-    messages: { role: string; content: string }[];
-  };
-
-  if (!candidate || !Array.isArray(messages)) {
-    res.status(400).json({ error: "Invalid request body" });
+  const parsed = FeedbackRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request body", details: parsed.error.flatten() });
     return;
   }
+
+  const { candidate, messages } = parsed.data;
 
   const llmConfig = extractLLMConfig(
     req.headers as Record<string, string | string[] | undefined>,
   );
 
-  const msgs = messages.map((m) => ({
-    role: m.role as "interviewer" | "candidate",
-    content: m.content,
-  }));
-
   const candidateCtx = {
     name: candidate.name,
-    jobTitle: candidate.jobTitle ?? null,
+    jobTitle: candidate.jobTitle,
     level: candidate.level,
     personalityType: candidate.personalityType,
-    skills: candidate.skills ?? [],
-    yearsOfExperience: candidate.yearsOfExperience ?? 0,
-    selfIntroduction: candidate.selfIntroduction ?? "",
+    skills: candidate.skills,
+    yearsOfExperience: candidate.yearsOfExperience,
+    selfIntroduction: candidate.selfIntroduction,
   };
 
   let feedback;
 
   if (llmConfig) {
     try {
-      feedback = await callLLMForFeedback(llmConfig, candidateCtx, msgs);
+      feedback = await callLLMForFeedback(llmConfig, candidateCtx, messages);
     } catch {
       feedback = generateMockFeedback({
         candidateName: candidate.name,
-        level: candidate.level as "junior" | "middle" | "senior",
-        messages: msgs,
+        level: candidate.level,
+        messages,
       });
     }
   } else {
     feedback = generateMockFeedback({
       candidateName: candidate.name,
-      level: candidate.level as "junior" | "middle" | "senior",
-      messages: msgs,
+      level: candidate.level,
+      messages,
     });
   }
 

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, User, Edit2, MessageSquare, Trash2, Loader2 } from "lucide-react";
+import { Plus, Edit2, MessageSquare, Trash2, Loader2 } from "lucide-react";
 import { useCandidates, useDeleteCandidateHook } from "@/hooks/use-candidates";
 import { useCreateSessionHook } from "@/hooks/use-sessions";
 import { CandidateFormDialog } from "@/components/CandidateFormDialog";
@@ -104,20 +104,6 @@ export default function Candidates() {
               <Loader2 className="w-10 h-10 animate-spin mb-4" />
               <p>候補者を読み込んでいます...</p>
             </div>
-          ) : candidates?.length === 0 ? (
-            <div className="text-center py-20 max-w-md mx-auto">
-              <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 text-primary">
-                <User className="w-10 h-10" />
-              </div>
-              <h3 className="text-2xl font-semibold mb-2">まだ候補者がいません</h3>
-              <p className="text-muted-foreground mb-8">
-                最初の候補者を作成して、面接トレーニングを始めましょう。様々なレベルや性格を設定できます。
-              </p>
-              <Button size="lg" onClick={handleCreate}>
-                <Plus className="w-5 h-5 mr-2" />
-                最初の候補者を作成
-              </Button>
-            </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
               {candidates?.map((candidate) => (
@@ -185,6 +171,17 @@ export default function Candidates() {
                   </CardFooter>
                 </Card>
               ))}
+
+              {/* Add candidate slot */}
+              <button
+                onClick={handleCreate}
+                className="flex flex-col items-center justify-center min-h-[320px] rounded-xl border-2 border-dashed border-border/60 bg-transparent text-muted-foreground hover:border-primary/40 hover:text-primary hover:bg-primary/3 transition-all duration-200 cursor-pointer group"
+              >
+                <div className="w-16 h-16 rounded-2xl border-2 border-dashed border-current flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-200">
+                  <Plus className="w-8 h-8" />
+                </div>
+                <span className="text-sm font-medium">候補者を追加する</span>
+              </button>
             </div>
           )}
         </div>

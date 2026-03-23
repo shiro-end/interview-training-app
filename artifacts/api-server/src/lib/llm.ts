@@ -69,20 +69,43 @@ function buildFeedbackSystemPrompt(): string {
   "questionAnalysis": [
     {
       "question": "<面接官の質問文>",
-      "assessment": "<その質問への評価コメント>",
-      "rating": "excellent" | "good" | "needs_improvement"
+      "assessment": "<その質問への評価コメント（1〜2文）>",
+      "rating": "excellent" | "good" | "needs_improvement",
+      "highlight": <true | false>,
+      "issueType": "star_gap" | "leading_question" | "halo_effect" | null,
+      "candidateResponse": "<候補者の回答の要点（1〜2文の要約）。highlight=falseの場合はnull>",
+      "suggestedQuestion": "<面接官が追加で聞くべきだった具体的な質問文。highlight=falseの場合はnull>",
+      "insight": "<その追加質問をすることで何が明らかになったかの説明（1〜2文）。highlight=falseの場合はnull>"
     }
   ]
 }
+
+【highlight=trueにする条件（学びのポイント）】
+以下のいずれかに該当する場合のみhighlight=trueにしてください。該当しない質問はhighlight=falseとします。
+
+1. star_gap（STAR法の空白）:
+   - 候補者が「チームで〇〇しました」「〇〇に取り組みました」のように主語が曖昧な回答をしたのに、面接官がフォローアップせずに次の質問に進んだ場面
+   - 状況(S)・課題(T)は話せているが、具体的な行動(A)や結果(R)が不明確なまま終わった場面
+
+2. leading_question（誘導質問）:
+   - 「〇〇ですよね？」「〇〇できますよね？」のように同意を求める形の質問
+   - 「やはり〇〇が大変でしたか？」のように答えを誘導する質問
+
+3. halo_effect（ハロー効果）:
+   - 候補者が一つ印象的な実績を語った直後に、それに関連する深掘りなしに好意的な評価につながるような流れ
+   - 候補者の一つの良い回答に引きずられて、別の重要な側面を確認しなかった場面
+
+【重要な注意】
+- highlight=trueは会話全体で最大2〜3件に留めてください（最も学びになる場面のみ）
+- highlight=falseの場合は candidateResponse, suggestedQuestion, insight はnullにしてください
+- questionAnalysisは面接官の質問のみ（最大5件）を含めてください
 
 評価基準：
 - 質問の明確さと具体性
 - STAR法（状況・課題・行動・結果）を引き出せているか
 - フォローアップ質問の有無
 - 候補者の能力を多角的に評価しているか
-- 面接の流れとリズム
-
-questionAnalysisは面接官の質問のみ（最大5件）を含めてください。`;
+- 面接の流れとリズム`;
 }
 
 export async function callLLMForResponse(
@@ -145,16 +168,44 @@ export async function callLLMForResponse(
   throw new Error(`未対応のプロバイダー: ${config.provider}`);
 }
 
+export interface QuestionAnalysisItem {
+  question: string;
+  assessment: string;
+  rating: "excellent" | "good" | "needs_improvement";
+  highlight: boolean;
+  issueType: "star_gap" | "leading_question" | "halo_effect" | null;
+  candidateResponse: string | null;
+  suggestedQuestion: string | null;
+  insight: string | null;
+}
+
 export interface FeedbackResult {
   overallScore: number;
   summary: string;
   strengths: string[];
   improvements: string[];
-  questionAnalysis: Array<{
-    question: string;
-    assessment: string;
-    rating: "excellent" | "good" | "needs_improvement";
-  }>;
+  questionAnalysis: QuestionAnalysisItem[];
+}
+
+function sanitizeQuestionAnalysis(raw: unknown[]): QuestionAnalysisItem[] {
+  return raw.map((item) => {
+    const q = item as Record<string, unknown>;
+    const highlight = q.highlight === true;
+    return {
+      question: typeof q.question === "string" ? q.question : "",
+      assessment: typeof q.assessment === "string" ? q.assessment : "",
+      rating: (["excellent", "good", "needs_improvement"] as const).includes(q.rating as "excellent" | "good" | "needs_improvement")
+        ? (q.rating as "excellent" | "good" | "needs_improvement")
+        : "good",
+      highlight,
+      issueType: (["star_gap", "leading_question", "halo_effect"] as const).includes(q.issueType as "star_gap" | "leading_question" | "halo_effect")
+        ? (q.issueType as "star_gap" | "leading_question" | "halo_effect")
+        : null,
+      candidateResponse: highlight && typeof q.candidateResponse === "string" ? q.candidateResponse : null,
+      suggestedQuestion: highlight && typeof q.suggestedQuestion === "string" ? q.suggestedQuestion : null,
+      insight: highlight && typeof q.insight === "string" ? q.insight : null,
+    };
+  });
 }
 
 export async function callLLMForFeedback(
@@ -178,7 +229,7 @@ export async function callLLMForFeedback(
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
-      max_tokens: 1000,
+      max_tokens: 2000,
       response_format: { type: "json_object" },
     });
     rawText = response.choices[0]?.message?.content ?? "{}";
@@ -197,20 +248,22 @@ export async function callLLMForFeedback(
       model: config.model,
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],
-      max_tokens: 1000,
+      max_tokens: 2000,
     });
     const block = response.content[0];
     rawText = block.type === "text" ? block.text : "{}";
   }
 
   try {
-    const parsed = JSON.parse(rawText) as FeedbackResult;
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
     return {
       overallScore: typeof parsed.overallScore === "number" ? parsed.overallScore : 3.0,
-      summary: parsed.summary ?? "",
-      strengths: Array.isArray(parsed.strengths) ? parsed.strengths : [],
-      improvements: Array.isArray(parsed.improvements) ? parsed.improvements : [],
-      questionAnalysis: Array.isArray(parsed.questionAnalysis) ? parsed.questionAnalysis : [],
+      summary: typeof parsed.summary === "string" ? parsed.summary : "",
+      strengths: Array.isArray(parsed.strengths) ? (parsed.strengths as string[]) : [],
+      improvements: Array.isArray(parsed.improvements) ? (parsed.improvements as string[]) : [],
+      questionAnalysis: Array.isArray(parsed.questionAnalysis)
+        ? sanitizeQuestionAnalysis(parsed.questionAnalysis)
+        : [],
     };
   } catch {
     throw new Error("LLMからのフィードバック解析に失敗しました");

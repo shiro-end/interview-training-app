@@ -526,6 +526,13 @@ components:
         - interviewerMessage
         - candidateMessage
 
+    QuestionIssueType:
+      type: string
+      enum:
+        - star_gap
+        - leading_question
+        - halo_effect
+
     QuestionAnalysis:
       type: object
       properties:
@@ -535,10 +542,33 @@ components:
           type: string
         rating:
           $ref: "#/components/schemas/QuestionRating"
+        highlight:
+          type: boolean
+        issueType:
+          oneOf:
+            - $ref: "#/components/schemas/QuestionIssueType"
+            - type: "null"
+        candidateResponse:
+          oneOf:
+            - type: string
+            - type: "null"
+        suggestedQuestion:
+          oneOf:
+            - type: string
+            - type: "null"
+        insight:
+          oneOf:
+            - type: string
+            - type: "null"
       required:
         - question
         - assessment
         - rating
+        - highlight
+        - issueType
+        - candidateResponse
+        - suggestedQuestion
+        - insight
 
     Feedback:
       type: object

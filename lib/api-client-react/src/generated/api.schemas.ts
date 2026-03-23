@@ -128,10 +128,24 @@ export interface MessageExchange {
   candidateMessage: Message;
 }
 
+export type QuestionIssueType =
+  (typeof QuestionIssueType)[keyof typeof QuestionIssueType];
+
+export const QuestionIssueType = {
+  star_gap: "star_gap",
+  leading_question: "leading_question",
+  halo_effect: "halo_effect",
+} as const;
+
 export interface QuestionAnalysis {
   question: string;
   assessment: string;
   rating: QuestionRating;
+  highlight: boolean;
+  issueType: QuestionIssueType | null;
+  candidateResponse: string | null;
+  suggestedQuestion: string | null;
+  insight: string | null;
 }
 
 export interface Feedback {

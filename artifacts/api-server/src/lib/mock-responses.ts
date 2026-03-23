@@ -169,6 +169,11 @@ export function generateMockFeedback(ctx: FeedbackContext) {
       question: q,
       assessment: assessments[rating],
       rating,
+      highlight: false,
+      issueType: null,
+      candidateResponse: null,
+      suggestedQuestion: null,
+      insight: null,
     };
   });
 

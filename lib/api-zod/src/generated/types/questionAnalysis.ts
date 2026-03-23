@@ -5,10 +5,16 @@
  * API specification for Interviewer Training App
  * OpenAPI spec version: 0.1.0
  */
+import type { QuestionIssueType } from "./questionIssueType";
 import type { QuestionRating } from "./questionRating";
 
 export interface QuestionAnalysis {
   question: string;
   assessment: string;
   rating: QuestionRating;
+  highlight: boolean;
+  issueType: QuestionIssueType | null;
+  candidateResponse: string | null;
+  suggestedQuestion: string | null;
+  insight: string | null;
 }

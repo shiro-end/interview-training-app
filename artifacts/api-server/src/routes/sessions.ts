@@ -12,7 +12,7 @@ import {
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 import { generateMockResponse, generateMockFeedback } from "../lib/mock-responses";
-import { callLLMForResponse, callLLMForFeedback, type LLMConfig, type LLMProvider } from "../lib/llm";
+import { callLLMForResponse, callLLMForFeedback, type FeedbackResult, type LLMConfig, type LLMProvider } from "../lib/llm";
 
 const router: IRouter = Router();
 
@@ -285,13 +285,7 @@ router.get("/sessions/:id/feedback", async (req, res) => {
   const candidate = session.candidate!;
   const llmConfig = extractLLMConfig(req.headers as Record<string, string | string[] | undefined>);
 
-  let feedback: {
-    overallScore: number;
-    summary: string;
-    strengths: string[];
-    improvements: string[];
-    questionAnalysis: Array<{ question: string; assessment: string; rating: "excellent" | "good" | "needs_improvement" }>;
-  };
+  let feedback: FeedbackResult;
 
   if (llmConfig) {
     try {

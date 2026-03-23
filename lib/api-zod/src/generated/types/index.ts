@@ -18,6 +18,7 @@ export * from "./messageExchange";
 export * from "./messageRole";
 export * from "./personalityType";
 export * from "./questionAnalysis";
+export * from "./questionIssueType";
 export * from "./questionRating";
 export * from "./sendMessageRequest";
 export * from "./session";

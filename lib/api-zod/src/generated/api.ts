@@ -251,6 +251,14 @@ export const GetSessionFeedbackResponse = zod.object({
       question: zod.string(),
       assessment: zod.string(),
       rating: zod.enum(["excellent", "good", "needs_improvement"]),
+      highlight: zod.boolean(),
+      issueType: zod.union([
+        zod.enum(["star_gap", "leading_question", "halo_effect"]),
+        zod.null(),
+      ]),
+      candidateResponse: zod.union([zod.string(), zod.null()]),
+      suggestedQuestion: zod.union([zod.string(), zod.null()]),
+      insight: zod.union([zod.string(), zod.null()]),
     }),
   ),
 });

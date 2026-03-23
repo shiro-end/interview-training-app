@@ -212,6 +212,11 @@ router.get("/sessions/:id/feedback", async (req, res) => {
     return;
   }
 
+  if (session.status !== "completed") {
+    res.status(400).json({ error: "セッションがまだ完了していません" });
+    return;
+  }
+
   const messages = await db
     .select()
     .from(messagesTable)

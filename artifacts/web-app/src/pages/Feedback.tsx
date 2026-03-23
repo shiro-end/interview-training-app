@@ -114,7 +114,7 @@ export default function Feedback() {
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-2 text-green-700 dark:text-green-500">
                   <CheckCircle2 className="w-5 h-5" />
-                  良かった点（Strengths）
+                  良かった点
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -133,7 +133,7 @@ export default function Feedback() {
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-2 text-orange-700 dark:text-orange-500">
                   <TrendingUp className="w-5 h-5" />
-                  改善点（Improvements）
+                  改善点
                 </CardTitle>
               </CardHeader>
               <CardContent>

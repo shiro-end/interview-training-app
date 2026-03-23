@@ -23,7 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="p-6">
           <Link href="/" className="flex items-center gap-2 font-display font-bold text-xl tracking-tight text-primary">
             <Sparkles className="w-6 h-6" />
-            InterviewAI
+            面接トレーニング
           </Link>
         </div>
         
@@ -53,7 +53,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               T
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-semibold">Taro Yamada</span>
+              <span className="text-sm font-semibold">山田 太郎</span>
               <span className="text-xs text-muted-foreground">面接官</span>
             </div>
           </div>

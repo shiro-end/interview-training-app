@@ -118,8 +118,8 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
         yearsOfExperience: candidate.yearsOfExperience,
         skillsStr: candidate.skills.join(", "),
         selfIntroduction: candidate.selfIntroduction,
-        level: candidate.level as any,
-        personalityType: candidate.personalityType as any,
+        level: candidate.level as CandidateLevel,
+        personalityType: candidate.personalityType as PersonalityType,
       });
     } else if (open) {
       setSelectedPreset("");

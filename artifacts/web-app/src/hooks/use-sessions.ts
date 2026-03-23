@@ -2,8 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import {
   sendChatMessage,
   generateFeedback,
-  type CandidateLevel,
-  type PersonalityType,
   type MessageRole,
 } from "@workspace/api-client-react";
 import { useAppContext, type Session, type ChatMessage, type FeedbackData } from "@/context/AppContext";
@@ -90,11 +88,11 @@ export function useSendMessageHook() {
           candidate: {
             name: session.candidate.name,
             jobTitle: session.candidate.jobTitle,
-            yearsOfExperience: session.candidate.yearsOfExperience,
+            experienceLevel: session.candidate.experienceLevel,
+            personalityType: session.candidate.personalityType,
             skills: session.candidate.skills,
-            selfIntroduction: session.candidate.selfIntroduction,
-            level: session.candidate.level as CandidateLevel,
-            personalityType: session.candidate.personalityType as PersonalityType,
+            experience: session.candidate.experience,
+            background: session.candidate.background,
           },
           messages: session.messages.map((m) => ({
             role: m.role as MessageRole,
@@ -138,24 +136,24 @@ export function useSessionFeedback(sessionId: string) {
       candidate: {
         name: session.candidate.name,
         jobTitle: session.candidate.jobTitle,
-        yearsOfExperience: session.candidate.yearsOfExperience,
+        experienceLevel: session.candidate.experienceLevel,
+        personalityType: session.candidate.personalityType,
         skills: session.candidate.skills,
-        selfIntroduction: session.candidate.selfIntroduction,
-        level: session.candidate.level as CandidateLevel,
-        personalityType: session.candidate.personalityType as PersonalityType,
+        experience: session.candidate.experience,
+        background: session.candidate.background,
       },
       messages: session.messages.map((m) => ({
         role: m.role as MessageRole,
         content: m.content,
       })),
     })
-      .then((data) => {
+      .then((data: FeedbackData) => {
         dispatch({
           type: "SET_FEEDBACK",
           payload: { sessionId, feedback: data },
         });
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         console.error("フィードバック生成エラー:", err);
       })
       .finally(() => {

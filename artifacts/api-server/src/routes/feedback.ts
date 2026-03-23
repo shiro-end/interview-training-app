@@ -12,11 +12,11 @@ const router: IRouter = Router();
 const CandidateProfileSchema = z.object({
   name: z.string().min(1),
   jobTitle: z.string().default(""),
-  yearsOfExperience: z.number().default(0),
-  level: z.enum(["junior", "middle", "senior"]),
-  personalityType: z.enum(["honest", "nervous", "overconfident", "quiet"]),
+  experienceLevel: z.enum(["junior", "mid", "senior"]),
+  personalityType: z.enum(["confident", "nervous", "defensive", "talkative", "reserved"]),
   skills: z.array(z.string()).default([]),
-  selfIntroduction: z.string().default(""),
+  experience: z.string().default(""),
+  background: z.string().default(""),
 });
 
 const ChatMessageSchema = z.object({
@@ -65,11 +65,11 @@ router.post("/feedback", async (req, res) => {
   const candidateCtx = {
     name: candidate.name,
     jobTitle: candidate.jobTitle,
-    level: candidate.level,
+    experienceLevel: candidate.experienceLevel,
     personalityType: candidate.personalityType,
     skills: candidate.skills,
-    yearsOfExperience: candidate.yearsOfExperience,
-    selfIntroduction: candidate.selfIntroduction,
+    experience: candidate.experience,
+    background: candidate.background,
   };
 
   let feedback;
@@ -80,14 +80,14 @@ router.post("/feedback", async (req, res) => {
     } catch {
       feedback = generateMockFeedback({
         candidateName: candidate.name,
-        level: candidate.level,
+        experienceLevel: candidate.experienceLevel,
         messages,
       });
     }
   } else {
     feedback = generateMockFeedback({
       candidateName: candidate.name,
-      level: candidate.level,
+      experienceLevel: candidate.experienceLevel,
       messages,
     });
   }

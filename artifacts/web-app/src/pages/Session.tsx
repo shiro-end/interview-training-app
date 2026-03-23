@@ -92,10 +92,8 @@ export default function Session() {
             <div>
               <h2 className="font-bold text-lg leading-tight">{session.candidate.name}</h2>
               <div className="text-xs text-muted-foreground flex gap-2">
-                <span>{session.candidate.yearsOfExperience}年経験</span>
-                <span>•</span>
                 <Badge variant="outline" className="text-[10px] h-4 py-0 font-normal">
-                  {session.candidate.level === 'senior' ? 'シニア' : session.candidate.level === 'middle' ? 'ミドル' : 'ジュニア'}
+                  {session.candidate.experienceLevel === 'senior' ? 'シニア' : session.candidate.experienceLevel === 'mid' ? 'ミドル' : 'ジュニア'}
                 </Badge>
               </div>
             </div>

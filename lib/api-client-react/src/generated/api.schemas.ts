@@ -18,7 +18,7 @@ export type CandidateLevel =
 
 export const CandidateLevel = {
   junior: "junior",
-  middle: "middle",
+  mid: "mid",
   senior: "senior",
 } as const;
 
@@ -26,10 +26,11 @@ export type PersonalityType =
   (typeof PersonalityType)[keyof typeof PersonalityType];
 
 export const PersonalityType = {
-  honest: "honest",
+  confident: "confident",
   nervous: "nervous",
-  overconfident: "overconfident",
-  quiet: "quiet",
+  defensive: "defensive",
+  talkative: "talkative",
+  reserved: "reserved",
 } as const;
 
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole];
@@ -60,11 +61,11 @@ export const QuestionIssueType = {
 export interface CandidateProfile {
   name: string;
   jobTitle: string;
-  yearsOfExperience: number;
-  skills: string[];
-  selfIntroduction: string;
-  level: CandidateLevel;
+  experienceLevel: CandidateLevel;
   personalityType: PersonalityType;
+  skills?: string[];
+  experience?: string;
+  background?: string;
 }
 
 export interface ChatMessage {

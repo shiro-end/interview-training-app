@@ -2,20 +2,19 @@ import { createContext, useContext, useReducer, type ReactNode } from "react";
 import { setActiveLLMSettings, type LLMSettings } from "@/lib/llm-settings";
 import type { FeedbackResult } from "@workspace/api-client-react";
 
-export type CandidateLevel = "junior" | "middle" | "senior";
-export type PersonalityType = "honest" | "nervous" | "overconfident" | "quiet";
+export type ExperienceLevel = "junior" | "mid" | "senior";
+export type PersonalityType = "confident" | "nervous" | "defensive" | "talkative" | "reserved";
 
 export type Candidate = {
   id: string;
   name: string;
   jobTitle: string;
-  yearsOfExperience: number;
-  skills: string[];
-  selfIntroduction: string;
-  level: CandidateLevel;
+  experienceLevel: ExperienceLevel;
   personalityType: PersonalityType;
+  skills: string[];
+  experience: string;
+  background: string;
   createdAt: string;
-  updatedAt: string;
 };
 
 export type ChatMessage = {

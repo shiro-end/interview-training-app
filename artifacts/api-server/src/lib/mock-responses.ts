@@ -1,26 +1,26 @@
-type Level = "junior" | "middle" | "senior";
-type PersonalityType = "honest" | "nervous" | "overconfident" | "quiet";
+type ExperienceLevel = "junior" | "mid" | "senior";
+type PersonalityType = "confident" | "nervous" | "defensive" | "talkative" | "reserved";
 
 interface MockResponseContext {
-  level: Level;
+  experienceLevel: ExperienceLevel;
   personalityType: PersonalityType;
   question: string;
   candidateName: string;
   skills: string[];
-  yearsOfExperience: number;
-  selfIntroduction: string;
+  experience: string;
 }
 
 const prefixByPersonality: Record<PersonalityType, string[]> = {
-  honest: ["", "", ""],
+  confident: ["もちろんです。", "はい、自信を持って言えますが、", "その点については得意としています。"],
   nervous: ["あの...、えっと、", "すみません、少し緊張しているんですが、", "え、えーと...、"],
-  overconfident: ["もちろんです！", "はい、それは得意分野です。", "当然ですが、"],
-  quiet: ["...はい。", "そうですね。", ""],
+  defensive: ["それは難しい質問ですね。", "正確に言うと...、", "誤解されることが多いのですが、"],
+  talkative: ["そうなんです！実はですね、", "それについては色々とあって、", "ありがとうございます。詳しくお話しすると、"],
+  reserved: ["...はい。", "そうですね。", ""],
 };
 
-const qualityByLevel: Record<Level, "low" | "medium" | "high"> = {
+const qualityByLevel: Record<ExperienceLevel, "low" | "medium" | "high"> = {
   junior: "low",
-  middle: "medium",
+  mid: "medium",
   senior: "high",
 };
 
@@ -30,20 +30,20 @@ function pickRandom<T>(arr: T[]): T {
 
 function buildSelfIntroResponse(ctx: MockResponseContext): string {
   const prefix = pickRandom(prefixByPersonality[ctx.personalityType]);
-  const quality = qualityByLevel[ctx.level];
+  const quality = qualityByLevel[ctx.experienceLevel];
 
   if (quality === "low") {
-    return `${prefix}はい、${ctx.candidateName}と申します。${ctx.yearsOfExperience}年ほど開発の仕事をしています。${ctx.skills.length > 0 ? `主に${ctx.skills.slice(0, 2).join("や")}を使っています。` : ""}よろしくお願いします。`;
+    return `${prefix}はい、${ctx.candidateName}と申します。${ctx.skills.length > 0 ? `主に${ctx.skills.slice(0, 2).join("や")}を使っています。` : ""}${ctx.experience ? ctx.experience.slice(0, 60) + "..." : ""}よろしくお願いします。`;
   } else if (quality === "medium") {
-    return `${prefix}${ctx.candidateName}と申します。${ctx.yearsOfExperience}年間のソフトウェア開発経験があり、${ctx.skills.length > 0 ? `特に${ctx.skills.join("、")}を中心に` : ""}業務に取り組んでまいりました。${ctx.selfIntroduction ? ctx.selfIntroduction : ""}本日はよろしくお願いいたします。`;
+    return `${prefix}${ctx.candidateName}と申します。${ctx.skills.length > 0 ? `特に${ctx.skills.join("、")}を中心に` : ""}業務に取り組んでまいりました。${ctx.experience ? ctx.experience.slice(0, 80) + "..." : ""}本日はよろしくお願いいたします。`;
   } else {
-    return `${prefix}${ctx.candidateName}と申します。${ctx.yearsOfExperience}年間のソフトウェア開発において、${ctx.skills.length > 0 ? `${ctx.skills.join("、")}等` : "様々な技術"}を活用し、プロジェクトのリード経験も複数ございます。${ctx.selfIntroduction ? ctx.selfIntroduction : "技術的なリーダーシップと品質の向上に注力してきました。"}本日はどうぞよろしくお願いいたします。`;
+    return `${prefix}${ctx.candidateName}と申します。${ctx.skills.length > 0 ? `${ctx.skills.join("、")}等` : "様々な技術"}を活用し、プロジェクトのリード経験も複数ございます。${ctx.experience ? ctx.experience.slice(0, 100) + "..." : "技術的なリーダーシップと品質の向上に注力してきました。"}本日はどうぞよろしくお願いいたします。`;
   }
 }
 
 function buildStrengthResponse(ctx: MockResponseContext): string {
   const prefix = pickRandom(prefixByPersonality[ctx.personalityType]);
-  const quality = qualityByLevel[ctx.level];
+  const quality = qualityByLevel[ctx.experienceLevel];
   const skills = ctx.skills.length > 0 ? ctx.skills : ["プログラミング"];
 
   if (quality === "low") {
@@ -51,27 +51,26 @@ function buildStrengthResponse(ctx: MockResponseContext): string {
   } else if (quality === "medium") {
     return `${prefix}私の強みは問題解決能力と${skills.slice(0, 2).join("・")}の技術力です。課題に直面した際に、落ち着いて原因を特定し、適切な解決策を選択することが得意です。`;
   } else {
-    return `${prefix}技術面では${skills.join("・")}において深い知識と実践経験があります。また、チームのメンタリングや技術的負債の解消など、組織全体の生産性向上に貢献してきた点が私の強みです。具体的には〇〇プロジェクトで...といった実績があります。`;
+    return `${prefix}技術面では${skills.join("・")}において深い知識と実践経験があります。また、チームのメンタリングや技術的負債の解消など、組織全体の生産性向上に貢献してきた点が私の強みです。`;
   }
 }
 
 function buildWeaknessResponse(ctx: MockResponseContext): string {
   const prefix = pickRandom(prefixByPersonality[ctx.personalityType]);
-  const quality = qualityByLevel[ctx.level];
+  const quality = qualityByLevel[ctx.experienceLevel];
 
   if (quality === "low") {
     return `${prefix}うーん、ちょっと飽きっぽいところがあるかもしれません。でも、仕事はちゃんとやります。`;
   } else if (quality === "medium") {
     return `${prefix}完璧主義な面があり、時に細部にこだわりすぎることがあります。ただ、スプリントの締め切りを意識することで、適切なタイミングでリリースすることを心がけています。`;
   } else {
-    return `${prefix}以前は全て自分で抱え込もうとする傾向がありましたが、それがチームのボトルネックになると気づいてからは、適切な委任と情報共有を意識するようになりました。今では定期的なレビューセッションを設けて改善しています。`;
+    return `${prefix}以前は全て自分で抱え込もうとする傾向がありましたが、それがチームのボトルネックになると気づいてからは、適切な委任と情報共有を意識するようになりました。`;
   }
 }
 
 function buildGenericResponse(ctx: MockResponseContext): string {
   const prefix = pickRandom(prefixByPersonality[ctx.personalityType]);
-  const quality = qualityByLevel[ctx.level];
-  const q = ctx.question.toLowerCase();
+  const quality = qualityByLevel[ctx.experienceLevel];
 
   if (quality === "low") {
     const responses = [
@@ -83,15 +82,15 @@ function buildGenericResponse(ctx: MockResponseContext): string {
   } else if (quality === "medium") {
     const responses = [
       `${prefix}おっしゃる通りで、その点については${ctx.skills[0] || "技術"}を活用してアプローチしたいと考えています。以前のプロジェクトでも同様の課題に取り組んだ経験があります。`,
-      `${prefix}ご質問ありがとうございます。私の場合は、まず状況を整理してから優先順位をつけて対応するようにしています。チームメンバーとのコミュニケーションも欠かせません。`,
+      `${prefix}ご質問ありがとうございます。私の場合は、まず状況を整理してから優先順位をつけて対応するようにしています。`,
       `${prefix}その観点は重要だと思います。実際の業務では、要件定義からテストまで一貫して品質を意識することで対応してきました。`,
     ];
     return pickRandom(responses);
   } else {
     const responses = [
-      `${prefix}非常に重要な観点です。私の${ctx.yearsOfExperience}年の経験から申し上げると、そのような状況では技術的な側面だけでなく、ビジネスインパクトを考慮した意思決定が重要です。例えば以前のプロジェクトでは...という判断をして成果を出しました。`,
-      `${prefix}その問題については複数のアプローチが考えられます。トレードオフを整理すると...という観点から、最終的には${ctx.skills[0] || "適切な技術"}を選択するのが合理的だと思います。実際に同様の判断を行った実績もございます。`,
-      `${prefix}素晴らしい質問です。この領域では業界のベストプラクティスとして...が推奨されており、私自身もその方針で取り組んでいます。ただし状況によって柔軟に対応することも必要で、その判断基準についてもお話しできます。`,
+      `${prefix}非常に重要な観点です。私のこれまでの経験から申し上げると、そのような状況では技術的な側面だけでなく、ビジネスインパクトを考慮した意思決定が重要です。`,
+      `${prefix}その問題については複数のアプローチが考えられます。トレードオフを整理すると、最終的には${ctx.skills[0] || "適切な技術"}を選択するのが合理的だと思います。`,
+      `${prefix}素晴らしい質問です。この領域では業界のベストプラクティスを踏まえつつ、状況に応じて柔軟に対応することが重要です。`,
     ];
     return pickRandom(responses);
   }
@@ -102,7 +101,7 @@ export function generateMockResponse(ctx: MockResponseContext): string {
 
   if (
     q.includes("自己紹介") ||
-    q.includes("教えてください") && q.includes("自分") ||
+    (q.includes("教えてください") && q.includes("自分")) ||
     q.includes("あなたについて")
   ) {
     return buildSelfIntroResponse(ctx);
@@ -121,7 +120,7 @@ export function generateMockResponse(ctx: MockResponseContext): string {
 
 interface FeedbackContext {
   candidateName: string;
-  level: Level;
+  experienceLevel: ExperienceLevel;
   messages: Array<{ role: string; content: string }>;
 }
 
@@ -129,8 +128,8 @@ export function generateMockFeedback(ctx: FeedbackContext) {
   const interviewerMessages = ctx.messages.filter((m) => m.role === "interviewer");
   const questionCount = interviewerMessages.length;
 
-  const levelScores: Record<Level, number> = { junior: 3, middle: 3.5, senior: 4 };
-  const baseScore = levelScores[ctx.level];
+  const levelScores: Record<ExperienceLevel, number> = { junior: 3, mid: 3.5, senior: 4 };
+  const baseScore = levelScores[ctx.experienceLevel];
   const score = Math.min(5, Math.max(1, baseScore + (Math.random() * 1 - 0.5)));
   const overallScore = Math.round(score * 10) / 10;
 
@@ -151,6 +150,8 @@ export function generateMockFeedback(ctx: FeedbackContext) {
   if (questionCount < 3) {
     improvements.push("質問の数をもう少し増やすと、より総合的な評価ができます");
   }
+
+  const levelLabel = ctx.experienceLevel === "senior" ? "シニアレベル" : ctx.experienceLevel === "mid" ? "ミドルレベル" : "ジュニアレベル";
 
   const questionAnalysis = interviewerMessages.slice(0, 5).map((msg) => {
     const q = msg.content;
@@ -179,7 +180,7 @@ export function generateMockFeedback(ctx: FeedbackContext) {
 
   return {
     overallScore,
-    summary: `${ctx.candidateName}さんへの面接において、全体的に${overallScore >= 4 ? "良好な" : overallScore >= 3 ? "標準的な" : "改善の余地がある"}面接進行でした。${questionCount}つの質問を通じて候補者の${ctx.level === "senior" ? "シニアレベルとしての" : ctx.level === "middle" ? "ミドルレベルとしての" : "ジュニアレベルとしての"}能力を評価しました。`,
+    summary: `${ctx.candidateName}さんへの面接において、全体的に${overallScore >= 4 ? "良好な" : overallScore >= 3 ? "標準的な" : "改善の余地がある"}面接進行でした。${questionCount}つの質問を通じて候補者の${levelLabel}としての能力を評価しました。`,
     strengths,
     improvements,
     questionAnalysis,

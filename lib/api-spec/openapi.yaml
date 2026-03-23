@@ -90,16 +90,17 @@ components:
       type: string
       enum:
         - junior
-        - middle
+        - mid
         - senior
 
     PersonalityType:
       type: string
       enum:
-        - honest
+        - confident
         - nervous
-        - overconfident
-        - quiet
+        - defensive
+        - talkative
+        - reserved
 
     MessageRole:
       type: string
@@ -128,25 +129,22 @@ components:
           type: string
         jobTitle:
           type: string
-        yearsOfExperience:
-          type: number
+        experienceLevel:
+          $ref: "#/components/schemas/CandidateLevel"
+        personalityType:
+          $ref: "#/components/schemas/PersonalityType"
         skills:
           type: array
           items:
             type: string
-        selfIntroduction:
+        experience:
           type: string
-        level:
-          $ref: "#/components/schemas/CandidateLevel"
-        personalityType:
-          $ref: "#/components/schemas/PersonalityType"
+        background:
+          type: string
       required:
         - name
         - jobTitle
-        - yearsOfExperience
-        - skills
-        - selfIntroduction
-        - level
+        - experienceLevel
         - personalityType
 
     ChatMessage:

@@ -12,11 +12,11 @@ const router: IRouter = Router();
 const CandidateProfileSchema = z.object({
   name: z.string().min(1),
   jobTitle: z.string().default(""),
-  yearsOfExperience: z.number().default(0),
-  level: z.enum(["junior", "middle", "senior"]),
-  personalityType: z.enum(["honest", "nervous", "overconfident", "quiet"]),
+  experienceLevel: z.enum(["junior", "mid", "senior"]),
+  personalityType: z.enum(["confident", "nervous", "defensive", "talkative", "reserved"]),
   skills: z.array(z.string()).default([]),
-  selfIntroduction: z.string().default(""),
+  experience: z.string().default(""),
+  background: z.string().default(""),
 });
 
 const ChatMessageSchema = z.object({
@@ -64,13 +64,12 @@ router.post("/chat", async (req, res) => {
   );
 
   const mockCtx = {
-    level: candidate.level,
+    experienceLevel: candidate.experienceLevel,
     personalityType: candidate.personalityType,
     question: newMessage,
     candidateName: candidate.name,
     skills: candidate.skills,
-    yearsOfExperience: candidate.yearsOfExperience,
-    selfIntroduction: candidate.selfIntroduction,
+    experience: candidate.experience,
   };
 
   let content: string;
@@ -82,11 +81,11 @@ router.post("/chat", async (req, res) => {
         {
           name: candidate.name,
           jobTitle: candidate.jobTitle,
-          level: candidate.level,
+          experienceLevel: candidate.experienceLevel,
           personalityType: candidate.personalityType,
           skills: candidate.skills,
-          yearsOfExperience: candidate.yearsOfExperience,
-          selfIntroduction: candidate.selfIntroduction,
+          experience: candidate.experience,
+          background: candidate.background,
         },
         messages,
         newMessage,

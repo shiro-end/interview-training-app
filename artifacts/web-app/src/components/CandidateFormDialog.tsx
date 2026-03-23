@@ -27,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CandidateLevel, PersonalityType } from "@workspace/api-client-react";
 import type { Candidate } from "@/context/AppContext";
 import { useCreateCandidateHook, useUpdateCandidateHook } from "@/hooks/use-candidates";
 import { useToast } from "@/hooks/use-toast";
@@ -39,7 +38,7 @@ interface Preset {
   label: string;
   jobTitle: string;
   skills: string;
-  selfIntroduction: string;
+  experience: string;
 }
 
 const PRESETS: Record<PresetKey, Preset> = {
@@ -47,28 +46,28 @@ const PRESETS: Record<PresetKey, Preset> = {
     label: "フロントエンドエンジニア",
     jobTitle: "フロントエンドエンジニア",
     skills: "React, TypeScript, Next.js, TailwindCSS, GraphQL",
-    selfIntroduction:
+    experience:
       "大学卒業後、Web系スタートアップにてフロントエンド開発を担当してきました。React / TypeScriptをメインに、UIコンポーネント設計やパフォーマンス最適化に注力してきました。チームとのコラボレーションを大切にしており、デザイナーやバックエンドエンジニアと連携しながら高品質なプロダクト開発を進めることが得意です。今後はテックリードとしてチームを牽引できるような存在になりたいと考えています。",
   },
   sales: {
     label: "営業",
     jobTitle: "営業（法人向けSaaS）",
     skills: "法人営業, CRM活用, 提案書作成, 顧客折衝, SFA運用, ルートセールス",
-    selfIntroduction:
+    experience:
       "これまで5年間、法人向けSaaS製品の新規開拓営業に携わってきました。年間目標達成率120%を3期連続で達成し、社内表彰も受けました。顧客の課題を丁寧にヒアリングし、最適なソリューションを提案することを心がけています。チームセールスの経験もあり、後輩の育成にも積極的に取り組んできました。次のキャリアでは、より戦略的な営業マネジメントに挑戦したいと考えています。",
   },
   hr: {
     label: "人事",
     jobTitle: "人事・採用担当",
     skills: "採用計画立案, スカウト, 面接設計, オンボーディング, 労務管理, HRTech活用",
-    selfIntroduction:
+    experience:
       "新卒採用・中途採用の両方を経験し、年間50名以上の採用実績があります。採用だけでなく、入社後のオンボーディングプログラムの設計や社内制度整備にも携わってきました。データドリブンな採用活動を大切にしており、採用KPIの設定と分析を通じて採用精度を継続的に改善してきました。現在はHRビジネスパートナーとして経営陣と連携した組織課題の解決に取り組んでいます。",
   },
   marketing: {
     label: "マーケティング",
     jobTitle: "デジタルマーケター",
     skills: "SEO/SEM, コンテンツマーケティング, SNS運用, Google Analytics, MA運用, A/Bテスト",
-    selfIntroduction:
+    experience:
       "BtoB SaaS企業でインバウンドマーケティングを中心に担当してきました。SEO対策とコンテンツ制作によりオーガニック流入を1年で3倍に拡大した実績があります。MAツールを活用したリードナーチャリングの設計・運用も得意としており、マーケティングと営業の連携を強化することで商談数増加に貢献してきました。データ分析に基づいたPDCAを高速で回すことを得意としています。",
   },
 };
@@ -76,11 +75,11 @@ const PRESETS: Record<PresetKey, Preset> = {
 const formSchema = z.object({
   name: z.string().min(1, "名前を入力してください"),
   jobTitle: z.string().min(1, "職種を入力してください"),
-  yearsOfExperience: z.coerce.number().min(0, "0以上の数値を入力してください"),
   skillsStr: z.string().min(1, "スキルを入力してください（カンマ区切り）"),
-  selfIntroduction: z.string().min(10, "自己紹介は10文字以上で入力してください"),
-  level: z.enum(["junior", "middle", "senior"]),
-  personalityType: z.enum(["honest", "nervous", "overconfident", "quiet"]),
+  experience: z.string().min(10, "経歴は10文字以上で入力してください"),
+  background: z.string(),
+  experienceLevel: z.enum(["junior", "mid", "senior"]),
+  personalityType: z.enum(["confident", "nervous", "defensive", "talkative", "reserved"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -98,17 +97,15 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
   const [selectedPreset, setSelectedPreset] = useState<PresetKey | "">("");
 
   const form = useForm<FormValues>({
-    // @ts-expect-error -- hookform-resolvers@3.10 resolves to zod@4 types at compile time
-    // while this schema uses zod@3 (v3 API). Runtime behavior is identical.
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       jobTitle: "",
-      yearsOfExperience: 0,
       skillsStr: "",
-      selfIntroduction: "",
-      level: "middle",
-      personalityType: "honest",
+      experience: "",
+      background: "",
+      experienceLevel: "mid",
+      personalityType: "confident",
     },
   });
 
@@ -118,22 +115,22 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
       form.reset({
         name: candidate.name,
         jobTitle: candidate.jobTitle ?? "",
-        yearsOfExperience: candidate.yearsOfExperience,
         skillsStr: candidate.skills.join(", "),
-        selfIntroduction: candidate.selfIntroduction,
-        level: candidate.level as CandidateLevel,
-        personalityType: candidate.personalityType as PersonalityType,
+        experience: candidate.experience,
+        background: candidate.background,
+        experienceLevel: candidate.experienceLevel,
+        personalityType: candidate.personalityType,
       });
     } else if (open) {
       setSelectedPreset("");
       form.reset({
         name: "",
         jobTitle: "",
-        yearsOfExperience: 0,
         skillsStr: "",
-        selfIntroduction: "",
-        level: "middle",
-        personalityType: "honest",
+        experience: "",
+        background: "",
+        experienceLevel: "mid",
+        personalityType: "confident",
       });
     }
   }, [candidate, open, form]);
@@ -148,7 +145,7 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
     const preset = PRESETS[key];
     form.setValue("jobTitle", preset.jobTitle, { shouldValidate: true });
     form.setValue("skillsStr", preset.skills, { shouldValidate: true });
-    form.setValue("selfIntroduction", preset.selfIntroduction, { shouldValidate: true });
+    form.setValue("experience", preset.experience, { shouldValidate: true });
   };
 
   const onSubmit = async (values: FormValues) => {
@@ -156,11 +153,11 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
     const payload = {
       name: values.name,
       jobTitle: values.jobTitle,
-      yearsOfExperience: values.yearsOfExperience,
+      experienceLevel: values.experienceLevel,
+      personalityType: values.personalityType,
       skills,
-      selfIntroduction: values.selfIntroduction,
-      level: values.level as CandidateLevel,
-      personalityType: values.personalityType as PersonalityType,
+      experience: values.experience,
+      background: values.background,
     };
 
     try {
@@ -203,7 +200,7 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
             </div>
             <Select value={selectedPreset} onValueChange={handlePresetChange}>
               <SelectTrigger className="bg-background">
-                <SelectValue placeholder="職種プリセットを選択すると職種・スキル・自己紹介が自動入力されます" />
+                <SelectValue placeholder="職種プリセットを選択すると職種・スキル・経歴が自動入力されます" />
               </SelectTrigger>
               <SelectContent>
                 {(Object.entries(PRESETS) as [PresetKey, Preset][]).map(([key, preset]) => (
@@ -234,32 +231,18 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
               />
               <FormField
                 control={form.control}
-                name="yearsOfExperience"
+                name="jobTitle"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>経験年数</FormLabel>
+                    <FormLabel>職種</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} {...field} />
+                      <Input placeholder="例：フロントエンドエンジニア、営業" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-
-            <FormField
-              control={form.control}
-              name="jobTitle"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>職種</FormLabel>
-                  <FormControl>
-                    <Input placeholder="例：フロントエンドエンジニア、営業" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <FormField
               control={form.control}
@@ -278,10 +261,10 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="level"
+                name="experienceLevel"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>スキルレベル</FormLabel>
+                    <FormLabel>経験レベル</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
@@ -290,7 +273,7 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="junior">ジュニア</SelectItem>
-                        <SelectItem value="middle">ミドル</SelectItem>
+                        <SelectItem value="mid">ミドル</SelectItem>
                         <SelectItem value="senior">シニア</SelectItem>
                       </SelectContent>
                     </Select>
@@ -311,10 +294,11 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="honest">素直・正直</SelectItem>
+                        <SelectItem value="confident">自信あり・落ち着き</SelectItem>
                         <SelectItem value="nervous">緊張しがち</SelectItem>
-                        <SelectItem value="overconfident">自信過剰</SelectItem>
-                        <SelectItem value="quiet">寡黙・言葉少なめ</SelectItem>
+                        <SelectItem value="defensive">防衛的・慎重</SelectItem>
+                        <SelectItem value="talkative">話好き・饒舌</SelectItem>
+                        <SelectItem value="reserved">寡黙・言葉少なめ</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -325,14 +309,32 @@ export function CandidateFormDialog({ open, onOpenChange, candidate }: Candidate
 
             <FormField
               control={form.control}
-              name="selfIntroduction"
+              name="experience"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>自己紹介・経歴詳細</FormLabel>
+                  <FormLabel>経歴・自己紹介</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="これまでの経験やアピールポイント..."
                       className="min-h-[120px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="background"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>背景・補足情報（任意）</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="学歴・転職理由・その他補足情報など..."
+                      className="min-h-[80px]"
                       {...field}
                     />
                   </FormControl>

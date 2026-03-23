@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useAppContext, type Candidate } from "@/context/AppContext";
 
-type CandidatePayload = Omit<Candidate, "id" | "createdAt" | "updatedAt">;
+type CandidatePayload = Omit<Candidate, "id" | "createdAt">;
 
 export function useCandidates() {
   const { state } = useAppContext();
@@ -19,12 +19,10 @@ export function useCreateCandidateHook() {
 
   const mutateAsync = useCallback(
     async ({ data }: { data: CandidatePayload }) => {
-      const now = new Date().toISOString();
       const candidate: Candidate = {
         ...data,
         id: crypto.randomUUID(),
-        createdAt: now,
-        updatedAt: now,
+        createdAt: new Date().toISOString(),
       };
       dispatch({ type: "ADD_CANDIDATE", payload: candidate });
       return candidate;
@@ -45,7 +43,6 @@ export function useUpdateCandidateHook() {
       const updated: Candidate = {
         ...existing,
         ...data,
-        updatedAt: new Date().toISOString(),
       };
       dispatch({ type: "UPDATE_CANDIDATE", payload: updated });
       return updated;

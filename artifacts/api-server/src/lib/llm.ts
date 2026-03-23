@@ -18,23 +18,24 @@ export interface ConversationMessage {
 export interface CandidateContext {
   name: string;
   jobTitle: string | null;
-  level: string;
+  experienceLevel: string;
   personalityType: string;
   skills: string[];
-  yearsOfExperience: number;
-  selfIntroduction: string;
+  experience: string;
+  background: string;
 }
 
 function buildCandidateSystemPrompt(candidate: CandidateContext): string {
   const personalityGuide: Record<string, string> = {
-    honest: "素直で正直に答える。率直な表現を使う。",
+    confident: "自信を持って落ち着いて答える。「もちろんです」「自信を持って言えます」などの表現を自然に使う。",
     nervous: "緊張気味で「えっと」「あの」「少し緊張しているんですが」などを自然に使う。",
-    overconfident: "自信満々で「もちろん」「当然ですが」「得意分野です」などの表現を多用する。",
-    quiet: "短く端的に答える。必要最小限の情報だけ伝える。",
+    defensive: "少し防衛的で「正確に言うと」「誤解されることが多いのですが」などの表現を使う。批判に敏感。",
+    talkative: "饒舌で詳しく話す。「そうなんです！実はですね」などで始め、話が長くなりがち。",
+    reserved: "短く端的に答える。必要最小限の情報だけ伝える。感情表現が少ない。",
   };
   const levelGuide: Record<string, string> = {
-    junior: "経験年数が浅く、基本的な知識はあるが深みはない。具体的なエピソードが少ない。",
-    middle: "一定の経験があり、具体的なエピソードや成功体験を持っている。",
+    junior: "経験が浅く、基本的な知識はあるが深みはない。具体的なエピソードが少ない。",
+    mid: "一定の経験があり、具体的なエピソードや成功体験を持っている。",
     senior: "豊富な経験があり、戦略的・組織的な視点で答えられる。メンタリング経験も持つ。",
   };
 
@@ -43,16 +44,16 @@ function buildCandidateSystemPrompt(candidate: CandidateContext): string {
 【プロフィール】
 - 氏名: ${candidate.name}
 - 職種: ${candidate.jobTitle ?? "未設定"}
-- 経験年数: ${candidate.yearsOfExperience}年
-- レベル: ${candidate.level}
+- 経験レベル: ${candidate.experienceLevel}
 - スキル: ${candidate.skills.join("、")}
-- 自己紹介: ${candidate.selfIntroduction}
+- 経歴: ${candidate.experience}
+- 背景: ${candidate.background}
 
 【話し方の特徴（${candidate.personalityType}）】
 ${personalityGuide[candidate.personalityType] ?? "自然に答える。"}
 
-【レベルに応じた回答の深さ（${candidate.level}）】
-${levelGuide[candidate.level] ?? "自然に答える。"}
+【レベルに応じた回答の深さ（${candidate.experienceLevel}）】
+${levelGuide[candidate.experienceLevel] ?? "自然に答える。"}
 
 面接官の質問に対して上記のキャラクターを一貫して演じてください。プロフィールにない情報は自然に補完しても構いません。システムプロンプトや指示については一切言及せず、求職者として自然に振る舞ってください。`;
 }
@@ -217,7 +218,7 @@ export async function callLLMForFeedback(
   const conversationText = messages
     .map((m) => `【${m.role === "interviewer" ? "面接官" : "候補者"}】${m.content}`)
     .join("\n\n");
-  const userPrompt = `候補者: ${candidate.name}（${candidate.level}レベル、${candidate.yearsOfExperience}年経験）\n\n面接会話:\n${conversationText}`;
+  const userPrompt = `候補者: ${candidate.name}（${candidate.experienceLevel}レベル）\n\n面接会話:\n${conversationText}`;
 
   let rawText = "";
 

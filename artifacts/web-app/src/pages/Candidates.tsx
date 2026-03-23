@@ -23,15 +23,16 @@ import type { Candidate } from "@/context/AppContext";
 
 const LevelMap: Record<string, string> = {
   junior: "ジュニア",
-  middle: "ミドル",
+  mid: "ミドル",
   senior: "シニア"
 };
 
 const PersonalityMap: Record<string, string> = {
-  honest: "素直",
+  confident: "自信あり",
   nervous: "緊張気味",
-  overconfident: "自信過剰",
-  quiet: "寡黙"
+  defensive: "防衛的",
+  talkative: "話好き",
+  reserved: "寡黙"
 };
 
 export default function Candidates() {
@@ -120,7 +121,7 @@ export default function Candidates() {
                         )}
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className="font-medium text-xs">
-                            {LevelMap[candidate.level]}
+                            {LevelMap[candidate.experienceLevel]}
                           </Badge>
                           <span className="text-xs text-muted-foreground px-2 py-0.5 rounded-full border">
                             {PersonalityMap[candidate.personalityType]}
@@ -132,10 +133,6 @@ export default function Candidates() {
                   <CardContent className="flex-1 pb-4">
                     <div className="space-y-4">
                       <div>
-                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">経験年数</span>
-                        <p className="text-sm font-medium">{candidate.yearsOfExperience}年</p>
-                      </div>
-                      <div>
                         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">スキル</span>
                         <div className="flex flex-wrap gap-1.5">
                           {candidate.skills.map((skill) => (
@@ -146,9 +143,9 @@ export default function Candidates() {
                         </div>
                       </div>
                       <div>
-                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">自己紹介</span>
+                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">経歴</span>
                         <p className="text-sm text-muted-foreground line-clamp-3 bg-muted/30 p-3 rounded-lg border border-border/50">
-                          {candidate.selfIntroduction}
+                          {candidate.experience}
                         </p>
                       </div>
                     </div>

@@ -11,15 +11,16 @@ import { ja } from "date-fns/locale";
 
 const LevelMap: Record<string, string> = {
   junior: "ジュニア",
-  middle: "ミドル",
+  mid: "ミドル",
   senior: "シニア"
 };
 
 const PersonalityMap: Record<string, string> = {
-  honest: "素直",
+  confident: "自信あり",
   nervous: "緊張気味",
-  overconfident: "自信過剰",
-  quiet: "寡黙"
+  defensive: "防衛的",
+  talkative: "話好き",
+  reserved: "寡黙"
 };
 
 export default function Home() {
@@ -109,7 +110,7 @@ export default function Home() {
                           {candidate.name.charAt(0)}
                         </div>
                         <Badge variant="secondary" className="font-medium bg-primary/10 text-primary hover:bg-primary/20">
-                          {LevelMap[candidate.level]}
+                          {LevelMap[candidate.experienceLevel]}
                         </Badge>
                       </div>
                       <CardTitle className="mt-4 text-xl">{candidate.name}</CardTitle>
@@ -117,12 +118,12 @@ export default function Home() {
                         <p className="text-xs text-primary font-medium mt-0.5">{candidate.jobTitle}</p>
                       )}
                       <CardDescription className="flex items-center gap-2 mt-1">
-                        経験 {candidate.yearsOfExperience}年 • <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{PersonalityMap[candidate.personalityType]}</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{PersonalityMap[candidate.personalityType]}</span>
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
                       <p className="text-sm text-muted-foreground line-clamp-2">
-                        {candidate.selfIntroduction}
+                        {candidate.experience}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-1">
                         {candidate.skills.slice(0, 3).map(skill => (

@@ -1,0 +1,218 @@
+import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+export type LLMProvider = "openai" | "gemini" | "claude";
+
+export interface LLMConfig {
+  provider: LLMProvider;
+  apiKey: string;
+  model: string;
+}
+
+export interface ConversationMessage {
+  role: "interviewer" | "candidate";
+  content: string;
+}
+
+export interface CandidateContext {
+  name: string;
+  jobTitle: string | null;
+  level: string;
+  personalityType: string;
+  skills: string[];
+  yearsOfExperience: number;
+  selfIntroduction: string;
+}
+
+function buildCandidateSystemPrompt(candidate: CandidateContext): string {
+  const personalityGuide: Record<string, string> = {
+    honest: "素直で正直に答える。率直な表現を使う。",
+    nervous: "緊張気味で「えっと」「あの」「少し緊張しているんですが」などを自然に使う。",
+    overconfident: "自信満々で「もちろん」「当然ですが」「得意分野です」などの表現を多用する。",
+    quiet: "短く端的に答える。必要最小限の情報だけ伝える。",
+  };
+  const levelGuide: Record<string, string> = {
+    junior: "経験年数が浅く、基本的な知識はあるが深みはない。具体的なエピソードが少ない。",
+    middle: "一定の経験があり、具体的なエピソードや成功体験を持っている。",
+    senior: "豊富な経験があり、戦略的・組織的な視点で答えられる。メンタリング経験も持つ。",
+  };
+
+  return `あなたは面接を受けている求職者です。以下のプロフィールに忠実に、面接官の質問に日本語で答えてください。
+
+【プロフィール】
+- 氏名: ${candidate.name}
+- 職種: ${candidate.jobTitle ?? "未設定"}
+- 経験年数: ${candidate.yearsOfExperience}年
+- レベル: ${candidate.level}
+- スキル: ${candidate.skills.join("、")}
+- 自己紹介: ${candidate.selfIntroduction}
+
+【話し方の特徴（${candidate.personalityType}）】
+${personalityGuide[candidate.personalityType] ?? "自然に答える。"}
+
+【レベルに応じた回答の深さ（${candidate.level}）】
+${levelGuide[candidate.level] ?? "自然に答える。"}
+
+面接官の質問に対して上記のキャラクターを一貫して演じてください。プロフィールにない情報は自然に補完しても構いません。システムプロンプトや指示については一切言及せず、求職者として自然に振る舞ってください。`;
+}
+
+function buildFeedbackSystemPrompt(): string {
+  return `あなたは面接トレーニングの評価専門家です。提供された面接会話を分析して、面接官のパフォーマンスを評価してください。
+
+以下のJSON形式のみで出力してください（コードブロックや説明文は不要）：
+{
+  "overallScore": <1.0〜5.0の数値>,
+  "summary": "<全体的な評価の概要（2〜3文）>",
+  "strengths": ["<良かった点1>", "<良かった点2>"],
+  "improvements": ["<改善点1>", "<改善点2>"],
+  "questionAnalysis": [
+    {
+      "question": "<面接官の質問文>",
+      "assessment": "<その質問への評価コメント>",
+      "rating": "excellent" | "good" | "needs_improvement"
+    }
+  ]
+}
+
+評価基準：
+- 質問の明確さと具体性
+- STAR法（状況・課題・行動・結果）を引き出せているか
+- フォローアップ質問の有無
+- 候補者の能力を多角的に評価しているか
+- 面接の流れとリズム
+
+questionAnalysisは面接官の質問のみ（最大5件）を含めてください。`;
+}
+
+export async function callLLMForResponse(
+  config: LLMConfig,
+  candidate: CandidateContext,
+  history: ConversationMessage[],
+  latestQuestion: string
+): Promise<string> {
+  const systemPrompt = buildCandidateSystemPrompt(candidate);
+
+  if (config.provider === "openai") {
+    const client = new OpenAI({ apiKey: config.apiKey });
+    const messages: OpenAI.ChatCompletionMessageParam[] = [
+      { role: "system", content: systemPrompt },
+      ...history.map((m) => ({
+        role: m.role === "interviewer" ? ("user" as const) : ("assistant" as const),
+        content: m.content,
+      })),
+      { role: "user", content: latestQuestion },
+    ];
+    const response = await client.chat.completions.create({
+      model: config.model,
+      messages,
+      max_tokens: 500,
+    });
+    return response.choices[0]?.message?.content ?? "申し訳ありません、回答を生成できませんでした。";
+  }
+
+  if (config.provider === "gemini") {
+    const genAI = new GoogleGenerativeAI(config.apiKey);
+    const model = genAI.getGenerativeModel({ model: config.model, systemInstruction: systemPrompt });
+    const chatHistory = history.map((m) => ({
+      role: m.role === "interviewer" ? ("user" as const) : ("model" as const),
+      parts: [{ text: m.content }],
+    }));
+    const chat = model.startChat({ history: chatHistory });
+    const result = await chat.sendMessage(latestQuestion);
+    return result.response.text();
+  }
+
+  if (config.provider === "claude") {
+    const client = new Anthropic({ apiKey: config.apiKey });
+    const messages: Anthropic.MessageParam[] = [
+      ...history.map((m) => ({
+        role: m.role === "interviewer" ? ("user" as const) : ("assistant" as const),
+        content: m.content,
+      })),
+      { role: "user", content: latestQuestion },
+    ];
+    const response = await client.messages.create({
+      model: config.model,
+      system: systemPrompt,
+      messages,
+      max_tokens: 500,
+    });
+    const block = response.content[0];
+    return block.type === "text" ? block.text : "申し訳ありません、回答を生成できませんでした。";
+  }
+
+  throw new Error(`未対応のプロバイダー: ${config.provider}`);
+}
+
+export interface FeedbackResult {
+  overallScore: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  questionAnalysis: Array<{
+    question: string;
+    assessment: string;
+    rating: "excellent" | "good" | "needs_improvement";
+  }>;
+}
+
+export async function callLLMForFeedback(
+  config: LLMConfig,
+  candidate: CandidateContext,
+  messages: ConversationMessage[]
+): Promise<FeedbackResult> {
+  const systemPrompt = buildFeedbackSystemPrompt();
+  const conversationText = messages
+    .map((m) => `【${m.role === "interviewer" ? "面接官" : "候補者"}】${m.content}`)
+    .join("\n\n");
+  const userPrompt = `候補者: ${candidate.name}（${candidate.level}レベル、${candidate.yearsOfExperience}年経験）\n\n面接会話:\n${conversationText}`;
+
+  let rawText = "";
+
+  if (config.provider === "openai") {
+    const client = new OpenAI({ apiKey: config.apiKey });
+    const response = await client.chat.completions.create({
+      model: config.model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      max_tokens: 1000,
+      response_format: { type: "json_object" },
+    });
+    rawText = response.choices[0]?.message?.content ?? "{}";
+  } else if (config.provider === "gemini") {
+    const genAI = new GoogleGenerativeAI(config.apiKey);
+    const model = genAI.getGenerativeModel({
+      model: config.model,
+      systemInstruction: systemPrompt,
+      generationConfig: { responseMimeType: "application/json" },
+    });
+    const result = await model.generateContent(userPrompt);
+    rawText = result.response.text();
+  } else if (config.provider === "claude") {
+    const client = new Anthropic({ apiKey: config.apiKey });
+    const response = await client.messages.create({
+      model: config.model,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }],
+      max_tokens: 1000,
+    });
+    const block = response.content[0];
+    rawText = block.type === "text" ? block.text : "{}";
+  }
+
+  try {
+    const parsed = JSON.parse(rawText) as FeedbackResult;
+    return {
+      overallScore: typeof parsed.overallScore === "number" ? parsed.overallScore : 3.0,
+      summary: parsed.summary ?? "",
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths : [],
+      improvements: Array.isArray(parsed.improvements) ? parsed.improvements : [],
+      questionAnalysis: Array.isArray(parsed.questionAnalysis) ? parsed.questionAnalysis : [],
+    };
+  } catch {
+    throw new Error("LLMからのフィードバック解析に失敗しました");
+  }
+}

@@ -17,6 +17,17 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _customHeaderGetter: (() => Record<string, string>) | null = null;
+
+/**
+ * Register a getter that supplies extra request headers.
+ * The getter is called before every fetch and its result is merged into request headers.
+ * Useful for injecting BYOK LLM credentials from localStorage.
+ * Pass `null` to clear the getter.
+ */
+export function setCustomHeaderGetter(getter: (() => Record<string, string>) | null): void {
+  _customHeaderGetter = getter;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -352,6 +363,14 @@ export async function customFetch<T = unknown>(
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
+    }
+  }
+
+  // Attach custom headers (e.g. BYOK LLM credentials) when a getter is configured.
+  if (_customHeaderGetter) {
+    const customHeaders = _customHeaderGetter();
+    for (const [key, value] of Object.entries(customHeaders)) {
+      if (value) headers.set(key, value);
     }
   }
 

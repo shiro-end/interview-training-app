@@ -12,8 +12,24 @@ import {
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 import { generateMockResponse, generateMockFeedback } from "../lib/mock-responses";
+import { callLLMForResponse, callLLMForFeedback, type LLMConfig, type LLMProvider } from "../lib/llm";
 
 const router: IRouter = Router();
+
+function extractLLMConfig(headers: Record<string, string | string[] | undefined>): LLMConfig | null {
+  const provider = headers["x-llm-provider"];
+  const apiKey = headers["x-llm-key"];
+  const model = headers["x-llm-model"];
+
+  if (
+    typeof provider === "string" && provider &&
+    typeof apiKey === "string" && apiKey &&
+    typeof model === "string" && model
+  ) {
+    return { provider: provider as LLMProvider, apiKey, model };
+  }
+  return null;
+}
 
 router.get("/sessions", async (req, res) => {
   const sessions = await db
@@ -168,21 +184,64 @@ router.post("/sessions/:id/messages", async (req, res) => {
   }).returning();
 
   const candidate = session.candidate!;
-  const mockReply = generateMockResponse({
-    level: candidate.level as "junior" | "middle" | "senior",
-    personalityType: candidate.personalityType as "honest" | "nervous" | "overconfident" | "quiet",
-    question: body.data.content,
-    candidateName: candidate.name,
-    skills: candidate.skills,
-    yearsOfExperience: candidate.yearsOfExperience,
-    selfIntroduction: candidate.selfIntroduction,
-  });
+  const llmConfig = extractLLMConfig(req.headers as Record<string, string | string[] | undefined>);
+
+  let reply: string;
+
+  if (llmConfig) {
+    try {
+      const history = await db
+        .select()
+        .from(messagesTable)
+        .where(eq(messagesTable.sessionId, params.data.id))
+        .orderBy(asc(messagesTable.createdAt));
+
+      const conversationHistory = history
+        .filter((m) => m.id !== interviewerMessage.id)
+        .map((m) => ({ role: m.role as "interviewer" | "candidate", content: m.content }));
+
+      reply = await callLLMForResponse(
+        llmConfig,
+        {
+          name: candidate.name,
+          jobTitle: candidate.jobTitle ?? null,
+          level: candidate.level,
+          personalityType: candidate.personalityType,
+          skills: candidate.skills,
+          yearsOfExperience: candidate.yearsOfExperience,
+          selfIntroduction: candidate.selfIntroduction,
+        },
+        conversationHistory,
+        body.data.content
+      );
+    } catch (err) {
+      reply = generateMockResponse({
+        level: candidate.level as "junior" | "middle" | "senior",
+        personalityType: candidate.personalityType as "honest" | "nervous" | "overconfident" | "quiet",
+        question: body.data.content,
+        candidateName: candidate.name,
+        skills: candidate.skills,
+        yearsOfExperience: candidate.yearsOfExperience,
+        selfIntroduction: candidate.selfIntroduction,
+      });
+    }
+  } else {
+    reply = generateMockResponse({
+      level: candidate.level as "junior" | "middle" | "senior",
+      personalityType: candidate.personalityType as "honest" | "nervous" | "overconfident" | "quiet",
+      question: body.data.content,
+      candidateName: candidate.name,
+      skills: candidate.skills,
+      yearsOfExperience: candidate.yearsOfExperience,
+      selfIntroduction: candidate.selfIntroduction,
+    });
+  }
 
   const [candidateMessage] = await db.insert(messagesTable).values({
     id: randomUUID(),
     sessionId: params.data.id,
     role: "candidate",
-    content: mockReply,
+    content: reply,
     createdAt: candidateReplyTime,
   }).returning();
 
@@ -224,11 +283,45 @@ router.get("/sessions/:id/feedback", async (req, res) => {
     .orderBy(asc(messagesTable.createdAt));
 
   const candidate = session.candidate!;
-  const feedback = generateMockFeedback({
-    candidateName: candidate.name,
-    level: candidate.level as "junior" | "middle" | "senior",
-    messages,
-  });
+  const llmConfig = extractLLMConfig(req.headers as Record<string, string | string[] | undefined>);
+
+  let feedback: {
+    overallScore: number;
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+    questionAnalysis: Array<{ question: string; assessment: string; rating: "excellent" | "good" | "needs_improvement" }>;
+  };
+
+  if (llmConfig) {
+    try {
+      feedback = await callLLMForFeedback(
+        llmConfig,
+        {
+          name: candidate.name,
+          jobTitle: candidate.jobTitle ?? null,
+          level: candidate.level,
+          personalityType: candidate.personalityType,
+          skills: candidate.skills,
+          yearsOfExperience: candidate.yearsOfExperience,
+          selfIntroduction: candidate.selfIntroduction,
+        },
+        messages.map((m) => ({ role: m.role as "interviewer" | "candidate", content: m.content }))
+      );
+    } catch {
+      feedback = generateMockFeedback({
+        candidateName: candidate.name,
+        level: candidate.level as "junior" | "middle" | "senior",
+        messages,
+      });
+    }
+  } else {
+    feedback = generateMockFeedback({
+      candidateName: candidate.name,
+      level: candidate.level as "junior" | "middle" | "senior",
+      messages,
+    });
+  }
 
   res.json({ ...feedback, sessionId: parsed.data.id });
 });

@@ -3,13 +3,22 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API specification for Interviewer Training App
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: candidates
+    description: Candidate profile management
+  - name: sessions
+    description: Interview session management
+  - name: messages
+    description: Interview message management
+  - name: feedback
+    description: Interview feedback
+
 paths:
   /healthz:
     get:
@@ -24,6 +33,257 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /candidates:
+    get:
+      operationId: listCandidates
+      tags: [candidates]
+      summary: List all candidates
+      responses:
+        "200":
+          description: List of candidates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Candidate"
+    post:
+      operationId: createCandidate
+      tags: [candidates]
+      summary: Create a new candidate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCandidateRequest"
+      responses:
+        "201":
+          description: Created candidate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Candidate"
+
+  /candidates/{id}:
+    get:
+      operationId: getCandidate
+      tags: [candidates]
+      summary: Get a candidate by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Candidate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Candidate"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateCandidate
+      tags: [candidates]
+      summary: Update a candidate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCandidateRequest"
+      responses:
+        "200":
+          description: Updated candidate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Candidate"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCandidate
+      tags: [candidates]
+      summary: Delete a candidate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Start a new interview session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a session with its messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions/{id}/end:
+    post:
+      operationId: endSession
+      tags: [sessions]
+      summary: End an interview session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ended session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/messages:
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send an interviewer message and get a candidate response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "200":
+          description: Interviewer message and candidate response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageExchange"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/feedback:
+    get:
+      operationId: getSessionFeedback
+      tags: [feedback]
+      summary: Get feedback for a completed session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session feedback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feedback"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +294,269 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    CandidateLevel:
+      type: string
+      enum:
+        - junior
+        - middle
+        - senior
+
+    PersonalityType:
+      type: string
+      enum:
+        - honest
+        - nervous
+        - overconfident
+        - quiet
+
+    SessionStatus:
+      type: string
+      enum:
+        - active
+        - completed
+
+    MessageRole:
+      type: string
+      enum:
+        - interviewer
+        - candidate
+
+    QuestionRating:
+      type: string
+      enum:
+        - excellent
+        - good
+        - needs_improvement
+
+    Candidate:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        yearsOfExperience:
+          type: number
+        skills:
+          type: array
+          items:
+            type: string
+        selfIntroduction:
+          type: string
+        level:
+          $ref: "#/components/schemas/CandidateLevel"
+        personalityType:
+          $ref: "#/components/schemas/PersonalityType"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - yearsOfExperience
+        - skills
+        - selfIntroduction
+        - level
+        - personalityType
+        - createdAt
+        - updatedAt
+
+    CreateCandidateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        yearsOfExperience:
+          type: number
+        skills:
+          type: array
+          items:
+            type: string
+        selfIntroduction:
+          type: string
+        level:
+          $ref: "#/components/schemas/CandidateLevel"
+        personalityType:
+          $ref: "#/components/schemas/PersonalityType"
+      required:
+        - name
+        - yearsOfExperience
+        - skills
+        - selfIntroduction
+        - level
+        - personalityType
+
+    UpdateCandidateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        yearsOfExperience:
+          type: number
+        skills:
+          type: array
+          items:
+            type: string
+        selfIntroduction:
+          type: string
+        level:
+          $ref: "#/components/schemas/CandidateLevel"
+        personalityType:
+          $ref: "#/components/schemas/PersonalityType"
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+        candidateId:
+          type: string
+        candidate:
+          $ref: "#/components/schemas/Candidate"
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - candidateId
+        - candidate
+        - status
+        - createdAt
+
+    SessionWithMessages:
+      type: object
+      properties:
+        id:
+          type: string
+        candidateId:
+          type: string
+        candidate:
+          $ref: "#/components/schemas/Candidate"
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - candidateId
+        - candidate
+        - status
+        - messages
+        - createdAt
+
+    CreateSessionRequest:
+      type: object
+      properties:
+        candidateId:
+          type: string
+      required:
+        - candidateId
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+        sessionId:
+          type: string
+        role:
+          $ref: "#/components/schemas/MessageRole"
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sessionId
+        - role
+        - content
+        - createdAt
+
+    SendMessageRequest:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    MessageExchange:
+      type: object
+      properties:
+        interviewerMessage:
+          $ref: "#/components/schemas/Message"
+        candidateMessage:
+          $ref: "#/components/schemas/Message"
+      required:
+        - interviewerMessage
+        - candidateMessage
+
+    QuestionAnalysis:
+      type: object
+      properties:
+        question:
+          type: string
+        assessment:
+          type: string
+        rating:
+          $ref: "#/components/schemas/QuestionRating"
+      required:
+        - question
+        - assessment
+        - rating
+
+    Feedback:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        overallScore:
+          type: number
+        summary:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        improvements:
+          type: array
+          items:
+            type: string
+        questionAnalysis:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionAnalysis"
+      required:
+        - sessionId
+        - overallScore
+        - summary
+        - strengths
+        - improvements
+        - questionAnalysis

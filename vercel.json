@@ -1,7 +1,14 @@
 {
-  "buildCommand": "pnpm install && pnpm --filter @workspace/web-app run build",
+  "buildCommand": "pnpm install && pnpm --filter @workspace/api-server run build && pnpm --filter @workspace/web-app run build",
   "outputDirectory": "artifacts/web-app/dist/public",
+  "framework": null,
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "artifacts/api-server/dist/**"
+    }
+  },
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/((?!api/.*).*)", "destination": "/index.html" }
   ]
 }

@@ -1,10 +1,8 @@
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Users, LayoutDashboard, Settings2, Sparkles } from "lucide-react";
+import { Users, LayoutDashboard, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ApiSettingsDialog } from "@/components/ApiSettingsDialog";
-import { useAppContext } from "@/context/AppContext";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -12,9 +10,6 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const { state } = useAppContext();
-  const hasLLMKey = !!state.llmSettings;
 
   const navItems = [
     { label: "ダッシュボード", href: "/", icon: LayoutDashboard },
@@ -52,26 +47,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           })}
         </nav>
 
-        <div className="px-4 pb-2">
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <div className="relative">
-              <Settings2 className="w-4 h-4" />
-              {hasLLMKey && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-green-500" />
-              )}
-            </div>
-            <span>API設定</span>
-            {hasLLMKey && (
-              <span className="ml-auto text-[10px] font-medium text-green-600 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full">
-                設定済
-              </span>
-            )}
-          </button>
-        </div>
-
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3 px-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white font-bold text-sm">
@@ -89,8 +64,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="flex-1 flex flex-col min-h-screen relative overflow-hidden">
         {children}
       </main>
-
-      <ApiSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </div>
   );
 }

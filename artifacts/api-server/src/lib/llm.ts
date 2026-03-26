@@ -1,14 +1,6 @@
 import OpenAI from "openai";
-import Anthropic from "@anthropic-ai/sdk";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
-export type LLMProvider = "openai" | "gemini" | "claude";
-
-export interface LLMConfig {
-  provider: LLMProvider;
-  apiKey: string;
-  model: string;
-}
+const MODEL = "gpt-4o";
 
 export interface ConversationMessage {
   role: "interviewer" | "candidate";
@@ -109,64 +101,36 @@ function buildFeedbackSystemPrompt(): string {
 - 面接の流れとリズム`;
 }
 
+function getOpenAIClient(): OpenAI | null {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return null;
+  return new OpenAI({ apiKey });
+}
+
 export async function callLLMForResponse(
-  config: LLMConfig,
   candidate: CandidateContext,
   history: ConversationMessage[],
   latestQuestion: string
 ): Promise<string> {
+  const client = getOpenAIClient();
+  if (!client) throw new Error("OPENAI_API_KEY not configured");
+
   const systemPrompt = buildCandidateSystemPrompt(candidate);
+  const messages: OpenAI.ChatCompletionMessageParam[] = [
+    { role: "system", content: systemPrompt },
+    ...history.map((m) => ({
+      role: m.role === "interviewer" ? ("user" as const) : ("assistant" as const),
+      content: m.content,
+    })),
+    { role: "user", content: latestQuestion },
+  ];
 
-  if (config.provider === "openai") {
-    const client = new OpenAI({ apiKey: config.apiKey });
-    const messages: OpenAI.ChatCompletionMessageParam[] = [
-      { role: "system", content: systemPrompt },
-      ...history.map((m) => ({
-        role: m.role === "interviewer" ? ("user" as const) : ("assistant" as const),
-        content: m.content,
-      })),
-      { role: "user", content: latestQuestion },
-    ];
-    const response = await client.chat.completions.create({
-      model: config.model,
-      messages,
-      max_tokens: 500,
-    });
-    return response.choices[0]?.message?.content ?? "申し訳ありません、回答を生成できませんでした。";
-  }
-
-  if (config.provider === "gemini") {
-    const genAI = new GoogleGenerativeAI(config.apiKey);
-    const model = genAI.getGenerativeModel({ model: config.model, systemInstruction: systemPrompt });
-    const chatHistory = history.map((m) => ({
-      role: m.role === "interviewer" ? ("user" as const) : ("model" as const),
-      parts: [{ text: m.content }],
-    }));
-    const chat = model.startChat({ history: chatHistory });
-    const result = await chat.sendMessage(latestQuestion);
-    return result.response.text();
-  }
-
-  if (config.provider === "claude") {
-    const client = new Anthropic({ apiKey: config.apiKey });
-    const messages: Anthropic.MessageParam[] = [
-      ...history.map((m) => ({
-        role: m.role === "interviewer" ? ("user" as const) : ("assistant" as const),
-        content: m.content,
-      })),
-      { role: "user", content: latestQuestion },
-    ];
-    const response = await client.messages.create({
-      model: config.model,
-      system: systemPrompt,
-      messages,
-      max_tokens: 500,
-    });
-    const block = response.content[0];
-    return block.type === "text" ? block.text : "申し訳ありません、回答を生成できませんでした。";
-  }
-
-  throw new Error(`未対応のプロバイダー: ${config.provider}`);
+  const response = await client.chat.completions.create({
+    model: MODEL,
+    messages,
+    max_tokens: 500,
+  });
+  return response.choices[0]?.message?.content ?? "申し訳ありません、回答を生成できませんでした。";
 }
 
 export interface QuestionAnalysisItem {
@@ -210,50 +174,29 @@ function sanitizeQuestionAnalysis(raw: unknown[]): QuestionAnalysisItem[] {
 }
 
 export async function callLLMForFeedback(
-  config: LLMConfig,
   candidate: CandidateContext,
   messages: ConversationMessage[]
 ): Promise<FeedbackResult> {
+  const client = getOpenAIClient();
+  if (!client) throw new Error("OPENAI_API_KEY not configured");
+
   const systemPrompt = buildFeedbackSystemPrompt();
   const conversationText = messages
     .map((m) => `【${m.role === "interviewer" ? "面接官" : "候補者"}】${m.content}`)
     .join("\n\n");
   const userPrompt = `候補者: ${candidate.name}（${candidate.experienceLevel}レベル）\n\n面接会話:\n${conversationText}`;
 
-  let rawText = "";
+  const response = await client.chat.completions.create({
+    model: MODEL,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    max_tokens: 2000,
+    response_format: { type: "json_object" },
+  });
 
-  if (config.provider === "openai") {
-    const client = new OpenAI({ apiKey: config.apiKey });
-    const response = await client.chat.completions.create({
-      model: config.model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      max_tokens: 2000,
-      response_format: { type: "json_object" },
-    });
-    rawText = response.choices[0]?.message?.content ?? "{}";
-  } else if (config.provider === "gemini") {
-    const genAI = new GoogleGenerativeAI(config.apiKey);
-    const model = genAI.getGenerativeModel({
-      model: config.model,
-      systemInstruction: systemPrompt,
-      generationConfig: { responseMimeType: "application/json" },
-    });
-    const result = await model.generateContent(userPrompt);
-    rawText = result.response.text();
-  } else if (config.provider === "claude") {
-    const client = new Anthropic({ apiKey: config.apiKey });
-    const response = await client.messages.create({
-      model: config.model,
-      system: systemPrompt,
-      messages: [{ role: "user", content: userPrompt }],
-      max_tokens: 2000,
-    });
-    const block = response.content[0];
-    rawText = block.type === "text" ? block.text : "{}";
-  }
+  const rawText = response.choices[0]?.message?.content ?? "{}";
 
   try {
     const parsed = JSON.parse(rawText) as Record<string, unknown>;

@@ -1,5 +1,4 @@
-import { createContext, useContext, useReducer, useEffect, type ReactNode } from "react";
-import { setActiveLLMSettings, type LLMSettings } from "@/lib/llm-settings";
+import { createContext, useContext, useReducer, type ReactNode } from "react";
 import type { FeedbackResult } from "@workspace/api-client-react";
 
 export type ExperienceLevel = "junior" | "mid" | "senior";
@@ -41,7 +40,6 @@ export type Session = {
 type AppState = {
   candidates: Candidate[];
   sessions: Session[];
-  llmSettings: LLMSettings | null;
 };
 
 type Action =
@@ -52,13 +50,11 @@ type Action =
   | { type: "DELETE_SESSION"; payload: string }
   | { type: "ADD_MESSAGES"; payload: { sessionId: string; messages: ChatMessage[] } }
   | { type: "END_SESSION"; payload: string }
-  | { type: "SET_FEEDBACK"; payload: { sessionId: string; feedback: FeedbackResult } }
-  | { type: "SET_LLM_SETTINGS"; payload: LLMSettings | null };
+  | { type: "SET_FEEDBACK"; payload: { sessionId: string; feedback: FeedbackResult } };
 
 const initialState: AppState = {
   candidates: [],
   sessions: [],
-  llmSettings: null,
 };
 
 function reducer(state: AppState, action: Action): AppState {
@@ -117,8 +113,6 @@ function reducer(state: AppState, action: Action): AppState {
             : s,
         ),
       };
-    case "SET_LLM_SETTINGS":
-      return { ...state, llmSettings: action.payload };
     default:
       return state;
   }
@@ -133,11 +127,6 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppContextProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
-
-  useEffect(() => {
-    setActiveLLMSettings(state.llmSettings);
-  }, [state.llmSettings]);
-
   return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>;
 }
 
@@ -146,5 +135,3 @@ export function useAppContext() {
   if (!ctx) throw new Error("useAppContext must be used within AppContextProvider");
   return ctx;
 }
-
-export type { LLMSettings };

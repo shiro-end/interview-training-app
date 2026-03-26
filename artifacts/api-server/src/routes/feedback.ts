@@ -1,11 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod/v3";
 import { generateMockFeedback } from "../lib/mock-responses";
-import {
-  callLLMForFeedback,
-  type LLMConfig,
-  type LLMProvider,
-} from "../lib/llm";
+import { callLLMForFeedback } from "../lib/llm";
 
 const router: IRouter = Router();
 
@@ -29,26 +25,6 @@ const FeedbackRequestSchema = z.object({
   messages: z.array(ChatMessageSchema),
 });
 
-function extractLLMConfig(
-  headers: Record<string, string | string[] | undefined>,
-): LLMConfig | null {
-  const provider = headers["x-llm-provider"];
-  const apiKey = headers["x-llm-key"];
-  const model = headers["x-llm-model"];
-
-  if (
-    typeof provider === "string" &&
-    provider &&
-    typeof apiKey === "string" &&
-    apiKey &&
-    typeof model === "string" &&
-    model
-  ) {
-    return { provider: provider as LLMProvider, apiKey, model };
-  }
-  return null;
-}
-
 router.post("/feedback", async (req, res) => {
   const parsed = FeedbackRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -57,10 +33,6 @@ router.post("/feedback", async (req, res) => {
   }
 
   const { candidate, messages } = parsed.data;
-
-  const llmConfig = extractLLMConfig(
-    req.headers as Record<string, string | string[] | undefined>,
-  );
 
   const candidateCtx = {
     name: candidate.name,
@@ -74,9 +46,9 @@ router.post("/feedback", async (req, res) => {
 
   let feedback;
 
-  if (llmConfig) {
+  if (process.env.OPENAI_API_KEY) {
     try {
-      feedback = await callLLMForFeedback(llmConfig, candidateCtx, messages);
+      feedback = await callLLMForFeedback(candidateCtx, messages);
     } catch {
       feedback = generateMockFeedback({
         candidateName: candidate.name,

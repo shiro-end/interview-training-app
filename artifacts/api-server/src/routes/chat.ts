@@ -1,11 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod/v3";
 import { generateMockResponse } from "../lib/mock-responses";
-import {
-  callLLMForResponse,
-  type LLMConfig,
-  type LLMProvider,
-} from "../lib/llm";
+import { callLLMForResponse } from "../lib/llm";
 
 const router: IRouter = Router();
 
@@ -30,26 +26,6 @@ const ChatRequestSchema = z.object({
   newMessage: z.string().min(1),
 });
 
-function extractLLMConfig(
-  headers: Record<string, string | string[] | undefined>,
-): LLMConfig | null {
-  const provider = headers["x-llm-provider"];
-  const apiKey = headers["x-llm-key"];
-  const model = headers["x-llm-model"];
-
-  if (
-    typeof provider === "string" &&
-    provider &&
-    typeof apiKey === "string" &&
-    apiKey &&
-    typeof model === "string" &&
-    model
-  ) {
-    return { provider: provider as LLMProvider, apiKey, model };
-  }
-  return null;
-}
-
 router.post("/chat", async (req, res) => {
   const parsed = ChatRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -58,10 +34,6 @@ router.post("/chat", async (req, res) => {
   }
 
   const { candidate, messages, newMessage } = parsed.data;
-
-  const llmConfig = extractLLMConfig(
-    req.headers as Record<string, string | string[] | undefined>,
-  );
 
   const mockCtx = {
     experienceLevel: candidate.experienceLevel,
@@ -74,10 +46,9 @@ router.post("/chat", async (req, res) => {
 
   let content: string;
 
-  if (llmConfig) {
+  if (process.env.OPENAI_API_KEY) {
     try {
       content = await callLLMForResponse(
-        llmConfig,
         {
           name: candidate.name,
           jobTitle: candidate.jobTitle,
